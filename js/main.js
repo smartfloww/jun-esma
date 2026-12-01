@@ -1,50 +1,44 @@
 const menuToggle = document.querySelector(".menu-toggle");
 const navLinks = document.querySelector(".nav-links");
 
-const year = document.querySelector("#year");
-if (year) year.textContent = String(new Date().getFullYear());
+document.querySelectorAll(".year").forEach((year) => {
+  year.textContent = String(new Date().getFullYear());
+});
 
 if (menuToggle && navLinks) {
+  const closeMenu = () => {
+    menuToggle.setAttribute("aria-expanded", "false");
+    menuToggle.setAttribute("aria-label", "Open navigation");
+    navLinks.classList.remove("is-open");
+  };
+
   menuToggle.addEventListener("click", () => {
-    const open = menuToggle.getAttribute("aria-expanded") === "true";
-    menuToggle.setAttribute("aria-expanded", String(!open));
-    navLinks.classList.toggle("open", !open);
+    const isOpen = menuToggle.getAttribute("aria-expanded") === "true";
+    menuToggle.setAttribute("aria-expanded", String(!isOpen));
+    menuToggle.setAttribute("aria-label", isOpen ? "Open navigation" : "Close navigation");
+    navLinks.classList.toggle("is-open", !isOpen);
   });
 
-  navLinks.querySelectorAll("a").forEach((link) => {
-    link.addEventListener("click", () => {
-      menuToggle.setAttribute("aria-expanded", "false");
-      navLinks.classList.remove("open");
-    });
+  navLinks.querySelectorAll("a").forEach((link) => link.addEventListener("click", closeMenu));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && menuToggle.getAttribute("aria-expanded") === "true") {
+      closeMenu();
+      menuToggle.focus();
+    }
   });
 }
 
-const revealItems = document.querySelectorAll(".reveal");
-if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add("visible");
-        observer.unobserve(entry.target);
-      }
-    });
-  }, { threshold: 0.12 });
-  revealItems.forEach((item) => observer.observe(item));
-} else {
-  revealItems.forEach((item) => item.classList.add("visible"));
-}
-
-const filterButtons = document.querySelectorAll(".filter-button");
-const galleryItems = document.querySelectorAll(".gallery-item");
+const filterButtons = [...document.querySelectorAll(".filter-button")];
+const galleryItems = [...document.querySelectorAll(".gallery-item")];
 
 filterButtons.forEach((button) => {
   button.addEventListener("click", () => {
     filterButtons.forEach((item) => {
-      item.classList.remove("active");
-      item.setAttribute("aria-pressed", "false");
+      const selected = item === button;
+      item.classList.toggle("active", selected);
+      item.setAttribute("aria-pressed", String(selected));
     });
-    button.classList.add("active");
-    button.setAttribute("aria-pressed", "true");
+
     const filter = button.dataset.filter;
     galleryItems.forEach((item) => {
       item.hidden = filter !== "all" && item.dataset.category !== filter;
@@ -53,52 +47,54 @@ filterButtons.forEach((button) => {
 });
 
 const lightbox = document.querySelector(".lightbox");
-if (lightbox) {
+if (lightbox instanceof HTMLDialogElement) {
   const lightboxImage = lightbox.querySelector(".lightbox-image");
+  const caption = lightbox.querySelector(".lightbox-caption");
+  const count = lightbox.querySelector(".lightbox-count");
   const closeButton = lightbox.querySelector(".lightbox-close");
   const previousButton = lightbox.querySelector(".lightbox-prev");
   const nextButton = lightbox.querySelector(".lightbox-next");
   let visibleItems = [];
   let currentIndex = 0;
+  let previouslyFocused = null;
 
-  const refreshVisibleItems = () => [...galleryItems].filter((item) => !item.hidden);
-
-  const showImage = (index) => {
-    visibleItems = refreshVisibleItems();
+  const readVisibleItems = () => galleryItems.filter((item) => !item.hidden);
+  const renderImage = (index) => {
+    visibleItems = readVisibleItems();
     if (!visibleItems.length) return;
+
     currentIndex = (index + visibleItems.length) % visibleItems.length;
-    const image = visibleItems[currentIndex].querySelector("img");
-    lightboxImage.src = image.src;
+    const item = visibleItems[currentIndex];
+    const image = item.querySelector("img");
+    if (!(image instanceof HTMLImageElement)) return;
+    lightboxImage.src = image.currentSrc || image.src;
     lightboxImage.alt = image.alt;
+    caption.textContent = item.dataset.caption || image.alt;
+    count.textContent = `${String(currentIndex + 1).padStart(2, "0")} / ${String(visibleItems.length).padStart(2, "0")}`;
   };
 
-  const openLightbox = (item) => {
-    visibleItems = refreshVisibleItems();
-    currentIndex = visibleItems.indexOf(item);
-    showImage(currentIndex);
-    lightbox.classList.add("open");
-    lightbox.setAttribute("aria-hidden", "false");
-    document.body.style.overflow = "hidden";
-    closeButton.focus();
-  };
-
-  const closeLightbox = () => {
-    lightbox.classList.remove("open");
-    lightbox.setAttribute("aria-hidden", "true");
-    document.body.style.overflow = "";
-  };
-
-  galleryItems.forEach((item) => item.addEventListener("click", () => openLightbox(item)));
-  closeButton.addEventListener("click", closeLightbox);
-  previousButton.addEventListener("click", () => showImage(currentIndex - 1));
-  nextButton.addEventListener("click", () => showImage(currentIndex + 1));
-  lightbox.addEventListener("click", (event) => {
-    if (event.target === lightbox) closeLightbox();
+  galleryItems.forEach((item) => {
+    item.addEventListener("click", () => {
+      previouslyFocused = document.activeElement;
+      visibleItems = readVisibleItems();
+      currentIndex = visibleItems.indexOf(item);
+      renderImage(currentIndex);
+      lightbox.showModal();
+      closeButton.focus();
+    });
   });
-  document.addEventListener("keydown", (event) => {
-    if (!lightbox.classList.contains("open")) return;
-    if (event.key === "Escape") closeLightbox();
-    if (event.key === "ArrowLeft") showImage(currentIndex - 1);
-    if (event.key === "ArrowRight") showImage(currentIndex + 1);
+
+  closeButton.addEventListener("click", () => lightbox.close());
+  previousButton.addEventListener("click", () => renderImage(currentIndex - 1));
+  nextButton.addEventListener("click", () => renderImage(currentIndex + 1));
+  lightbox.addEventListener("click", (event) => {
+    if (event.target === lightbox) lightbox.close();
+  });
+  lightbox.addEventListener("close", () => {
+    if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus();
+  });
+  lightbox.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowLeft") renderImage(currentIndex - 1);
+    if (event.key === "ArrowRight") renderImage(currentIndex + 1);
   });
 }
