@@ -3,15 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#262525">
+  <meta name="theme-color" content="#f6f1e7">
   <title>Our Work | Jun Esma Salon, Cebu</title>
-  <meta name="description" content="See finished styles, colour work and moments from Jun Esma Salon in Banilad, Cebu City.">
+  <meta name="description" content="Explore finished hairstyles from Jun Esma Salon in Banilad, Cebu City.">
   <meta property="og:title" content="Our Work | Jun Esma Salon">
-  <meta property="og:description" content="A closer look at styles and salon life at Jun Esma Salon, Cebu.">
+  <meta property="og:description" content="A closer look at finished styles at Jun Esma Salon in Banilad, Cebu.">
   <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="work-page">
@@ -19,7 +20,7 @@
   <div class="topline"><span>Banilad, Cebu City</span><span>Tuesday–Sunday · 9:00 AM–7:00 PM</span></div>
   <header class="site-header">
     <div class="header-inner">
-      <a class="wordmark" href="index.html" aria-label="Jun Esma Salon home"><span>JUN ESMA</span><small>SALON · CEBU</small></a>
+      <a class="brand-lockup" href="index.html" aria-label="Jun Esma Salon home"><img src="imgs/optimized/brand-emblem.webp" alt="" width="42" height="42"><span><strong>JUN ESMA</strong><small>SALON · CEBU</small></span></a>
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-navigation" aria-label="Open navigation"><span></span><span></span></button>
       <nav class="nav-links" id="primary-navigation" aria-label="Primary navigation">
         <a href="index.html">Home</a><a href="services.html">Services</a><a class="active" href="work.html" aria-current="page">Our work</a><a href="visit.html">Visit</a>
@@ -29,87 +30,64 @@
   </header>
 
   <main id="main">
-    <section class="work-masthead">
-      <div class="work-title-wrap">
-        <p class="eyebrow eyebrow-light">Jun Esma Salon · Cebu</p>
-        <h1>Seen from<br><em>the chair.</em></h1>
-        <p>A few finished looks and familiar scenes from the salon. Every appointment has its own story.</p>
-      </div>
-      <div class="work-masthead-aside"><span>03 / Our work</span><span class="masthead-ornament" aria-hidden="true">✳</span><span>Real work, real days</span></div>
+    <section class="work-hero">
+      <p class="eyebrow eyebrow-light">Jun Esma Salon · Banilad</p>
+      <h1>Styles from<br>the <span>salon.</span></h1>
+      <p>A few finished looks, captured in the chair.</p>
     </section>
 
     <section class="gallery-section section-pad">
-      <div class="section-kicker"><span>Selected salon moments</span><span>Tap a photograph to take a closer look</span></div>
-      <div class="gallery-controls" role="group" aria-label="Filter portfolio">
-        <button class="filter-button active" type="button" data-filter="all" aria-pressed="true">Everything <span>12</span></button>
-        <button class="filter-button" type="button" data-filter="hair" aria-pressed="false">Finished hair</button>
-        <button class="filter-button" type="button" data-filter="process" aria-pressed="false">At work</button>
-        <button class="filter-button" type="button" data-filter="salon" aria-pressed="false">The salon</button>
-        <button class="filter-button" type="button" data-filter="people" aria-pressed="false">People</button>
+      <div class="section-topline"><span>Finished hair</span><span>Select a style to see more detail</span></div>
+      <div class="gallery-controls" role="group" aria-label="Filter finished hairstyles">
+        <button class="filter-button active" type="button" data-filter="all" aria-pressed="true">All styles</button>
+        <button class="filter-button" type="button" data-filter="smooth" aria-pressed="false">Smooth &amp; straight</button>
+        <button class="filter-button" type="button" data-filter="colour" aria-pressed="false">Colour</button>
+        <button class="filter-button" type="button" data-filter="curls" aria-pressed="false">Curls &amp; waves</button>
       </div>
       <div class="gallery-grid">
-        <button class="gallery-item gallery-tall" type="button" data-category="hair" data-caption="Soft, voluminous curls" aria-label="View photograph: Soft, voluminous curls">
-          <img src="imgs/work-3.jpg" alt="Soft, voluminous curls photographed from behind" loading="lazy"><span class="gallery-caption"><span>01 / Finished hair</span><span>Soft, voluminous curls</span></span><span class="gallery-open" aria-hidden="true">↗</span>
+        <button class="gallery-item" type="button" data-category="smooth" data-caption="Sleek, glossy lengths" aria-label="View photograph: Sleek, glossy lengths">
+          <img src="imgs/optimized/work-1-480.webp" srcset="imgs/optimized/work-1-480.webp 480w, imgs/optimized/work-1-960.webp 960w" sizes="(max-width: 640px) 84vw, (max-width: 980px) 45vw, 30vw" alt="Close view of sleek, glossy brunette hair" width="480" height="600" loading="lazy">
+          <span class="gallery-caption">Sleek, glossy lengths</span><span class="gallery-open" aria-hidden="true">↗</span>
         </button>
-        <button class="gallery-item gallery-wide" type="button" data-category="process" data-caption="A fresh copper colour" aria-label="View photograph: A fresh copper colour">
-          <img src="imgs/owner-with-clients-3.jpg" alt="Stylist shaping a client's bright copper hair" loading="lazy"><span class="gallery-caption"><span>02 / At work</span><span>A fresh copper colour</span></span><span class="gallery-open" aria-hidden="true">↗</span>
+        <button class="gallery-item" type="button" data-category="colour" data-caption="Soft, natural dimension" aria-label="View photograph: Soft, natural dimension">
+          <img src="imgs/optimized/work-2-480.webp" srcset="imgs/optimized/work-2-480.webp 480w, imgs/optimized/work-2-960.webp 960w" sizes="(max-width: 640px) 84vw, (max-width: 980px) 45vw, 30vw" alt="Close view of soft highlights through long hair" width="480" height="600" loading="lazy">
+          <span class="gallery-caption">Soft, natural dimension</span><span class="gallery-open" aria-hidden="true">↗</span>
         </button>
-        <button class="gallery-item gallery-square" type="button" data-category="hair" data-caption="Long layers and a glossy finish" aria-label="View photograph: Long layers and a glossy finish">
-          <img src="imgs/work-2.jpg" alt="Long blonde hair with soft highlights" loading="lazy"><span class="gallery-caption"><span>03 / Finished hair</span><span>Long layers, soft highlights</span></span><span class="gallery-open" aria-hidden="true">↗</span>
+        <button class="gallery-item" type="button" data-category="curls" data-caption="Soft, dimensional curls" aria-label="View photograph: Soft, dimensional curls">
+          <img src="imgs/optimized/work-3-480.webp" srcset="imgs/optimized/work-3-480.webp 480w, imgs/optimized/work-3-960.webp 960w" sizes="(max-width: 640px) 84vw, (max-width: 980px) 45vw, 30vw" alt="Long, soft curls with dimensional colour" width="480" height="606" loading="lazy">
+          <span class="gallery-caption">Soft, dimensional curls</span><span class="gallery-open" aria-hidden="true">↗</span>
         </button>
-        <button class="gallery-item gallery-tall" type="button" data-category="salon" data-caption="A warm welcome" aria-label="View photograph: A warm welcome">
-          <img src="imgs/salon-entry-1.jpg" alt="The salon's welcoming entry corridor" loading="lazy"><span class="gallery-caption"><span>04 / The salon</span><span>A warm welcome</span></span><span class="gallery-open" aria-hidden="true">↗</span>
-        </button>
-        <button class="gallery-item gallery-square" type="button" data-category="hair" data-caption="Smooth, straight lengths" aria-label="View photograph: Smooth, straight lengths">
-          <img src="imgs/work-1.jpg" alt="Long, smooth brown hair after a salon treatment" loading="lazy"><span class="gallery-caption"><span>05 / Finished hair</span><span>Smooth, straight lengths</span></span><span class="gallery-open" aria-hidden="true">↗</span>
-        </button>
-        <button class="gallery-item gallery-tall" type="button" data-category="process" data-caption="A day in the salon" aria-label="View photograph: A day in the salon">
-          <img src="imgs/salon-working-2.jpg" alt="A stylist caring for a client during an appointment" loading="lazy"><span class="gallery-caption"><span>06 / At work</span><span>A day in the salon</span></span><span class="gallery-open" aria-hidden="true">↗</span>
-        </button>
-        <button class="gallery-item gallery-wide" type="button" data-category="people" data-caption="A moment after the appointment" aria-label="View photograph: A moment after the appointment">
-          <img src="imgs/customer-1.jpg" alt="Salon owner with a client and her child" loading="lazy"><span class="gallery-caption"><span>07 / People</span><span>A moment after the appointment</span></span><span class="gallery-open" aria-hidden="true">↗</span>
-        </button>
-        <button class="gallery-item gallery-square" type="button" data-category="salon" data-caption="A familiar place to settle in" aria-label="View photograph: A familiar place to settle in">
-          <img src="imgs/salon-entry-3.jpg" alt="The salon's reception and waiting area" loading="lazy"><span class="gallery-caption"><span>08 / The salon</span><span>A familiar place to settle in</span></span><span class="gallery-open" aria-hidden="true">↗</span>
-        </button>
-        <button class="gallery-item gallery-tall" type="button" data-category="hair" data-caption="A softly shaped finish" aria-label="View photograph: A softly shaped finish">
-          <img src="imgs/work-4.jpg" alt="A softly shaped, curled hairstyle viewed from behind" loading="lazy"><span class="gallery-caption"><span>09 / Finished hair</span><span>A softly shaped finish</span></span><span class="gallery-open" aria-hidden="true">↗</span>
-        </button>
-        <button class="gallery-item gallery-wide" type="button" data-category="process" data-caption="Care in the details" aria-label="View photograph: Care in the details">
-          <img src="imgs/salon-working-3.jpg" alt="A stylist working with a client at the salon" loading="lazy"><span class="gallery-caption"><span>10 / At work</span><span>Care in the details</span></span><span class="gallery-open" aria-hidden="true">↗</span>
-        </button>
-        <button class="gallery-item gallery-square" type="button" data-category="salon" data-caption="The salon, between appointments" aria-label="View photograph: The salon, between appointments">
-          <img src="imgs/salon-entry-2.jpg" alt="The salon's seating area and styling chairs" loading="lazy"><span class="gallery-caption"><span>11 / The salon</span><span>Between appointments</span></span><span class="gallery-open" aria-hidden="true">↗</span>
-        </button>
-        <button class="gallery-item gallery-tall" type="button" data-category="people" data-caption="In good company" aria-label="View photograph: In good company">
-          <img src="imgs/owner-with-clients-1.jpg" alt="A stylist and client sharing a moment in the salon" loading="lazy"><span class="gallery-caption"><span>12 / People</span><span>In good company</span></span><span class="gallery-open" aria-hidden="true">↗</span>
+        <button class="gallery-item" type="button" data-category="curls" data-caption="Defined curls, smooth finish" aria-label="View photograph: Defined curls, smooth finish">
+          <img src="imgs/optimized/work-4-480.webp" srcset="imgs/optimized/work-4-480.webp 480w, imgs/optimized/work-4-960.webp 960w" sizes="(max-width: 640px) 84vw, (max-width: 980px) 45vw, 30vw" alt="Close view of defined curls with a smooth finish" width="480" height="600" loading="lazy">
+          <span class="gallery-caption">Defined curls, smooth finish</span><span class="gallery-open" aria-hidden="true">↗</span>
         </button>
       </div>
     </section>
 
-    <section class="work-invite">
+    <section class="work-invite mobile-cta-stop">
       <p class="eyebrow eyebrow-light">Have a look in mind?</p>
-      <h2>Let’s talk<br><em>about it.</em></h2>
+      <h2>Let’s talk about<br>your <span>next style.</span></h2>
       <a class="button button-paper" href="https://m.me/100063753475242" target="_blank" rel="noopener">Message the salon <span aria-hidden="true">↗</span></a>
     </section>
   </main>
 
-  <dialog class="lightbox" aria-label="Salon photograph">
+  <a class="mobile-booking" href="https://m.me/100063753475242" target="_blank" rel="noopener">Book by Messenger <span aria-hidden="true">↗</span></a>
+  <dialog class="lightbox" aria-label="Salon hairstyle photograph">
     <button class="lightbox-close" type="button" aria-label="Close photograph">Close <span aria-hidden="true">×</span></button>
     <button class="lightbox-prev" type="button" aria-label="Previous photograph">←</button>
-    <figure><img class="lightbox-image" src="imgs/work-3.jpg" alt="Salon photograph preview"><figcaption class="lightbox-caption"></figcaption></figure>
+    <figure><img class="lightbox-image" src="imgs/optimized/work-3-480.webp" alt="Salon hairstyle photograph"><figcaption class="lightbox-caption"></figcaption></figure>
     <button class="lightbox-next" type="button" aria-label="Next photograph">→</button>
     <span class="lightbox-count" aria-live="polite"></span>
   </dialog>
 
   <footer class="site-footer">
     <div class="footer-main">
-      <a class="wordmark footer-wordmark" href="index.html"><span>JUN ESMA</span><small>SALON · CEBU</small></a>
-      <p class="footer-note">Hair, colour and beauty in Banilad.<br>Come by, or say hello first.</p>
+      <a class="brand-lockup footer-brand" href="index.html" aria-label="Jun Esma Salon home"><img src="imgs/optimized/brand-emblem.webp" alt="" width="46" height="46"><span><strong>JUN ESMA</strong><small>SALON · CEBU</small></span></a>
+      <p class="footer-note">Hair, colour and beauty<br>in Banilad, Cebu City.</p>
       <div class="footer-links"><span>Explore</span><a href="services.html">Services</a><a href="work.html">Our work</a><a href="visit.html">Visit</a></div>
-      <div class="footer-links"><span>Say hello</span><a href="tel:+639989770277">+63 998 977 0277</a><a href="mailto:junesmasalon@gmail.com">junesmasalon@gmail.com</a><a href="https://m.me/100063753475242" target="_blank" rel="noopener">Messenger ↗</a><a href="https://www.facebook.com/profile.php?id=100063753475242" target="_blank" rel="noopener">Facebook ↗</a></div>
+      <div class="footer-links"><span>Say hello</span><a href="tel:+639069770277">+63 906 977 0277</a><a href="mailto:junesmasalon@gmail.com">junesmasalon@gmail.com</a><a href="https://m.me/100063753475242" target="_blank" rel="noopener">Messenger ↗</a></div>
     </div>
-    <div class="footer-bottom"><span>678 Jun Esma Residence, Governor Cuenco Avenue, Banilad, Cebu City, 6000</span><span>© <span class="year">2026</span> Jun Esma Salon</span></div>
+    <div class="footer-bottom"><span>678 Jun Esma Residence, Governor Cuenco Avenue, Banilad, Cebu City, 6000</span><span>© <span class="year"></span> Jun Esma Salon</span></div>
   </footer>
   <script src="js/main.js"></script>
 </body>
