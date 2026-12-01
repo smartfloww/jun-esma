@@ -1,4 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <rect width="64" height="64" rx="14" fill="#f6f1e7"/>
-  <image href="imgs/optimized/brand-emblem.webp" width="64" height="64" preserveAspectRatio="xMidYMid meet"/>
+  <clipPath id="mark">
+    <circle cx="32" cy="32" r="28"/>
+  </clipPath>
+  <image href="imgs/optimized/brand-emblem.webp" x="4" y="4" width="56" height="56" clip-path="url(#mark)" preserveAspectRatio="xMidYMid meet"/>
 </svg>

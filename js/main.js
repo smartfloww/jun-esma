@@ -68,6 +68,7 @@ if (mobileBooking instanceof HTMLElement && "IntersectionObserver" in window) {
 
 const filterButtons = [...document.querySelectorAll(".filter-button")];
 const galleryItems = [...document.querySelectorAll(".gallery-item")];
+const galleryResultCount = document.querySelector(".gallery-result-count");
 
 filterButtons.forEach((button) => {
   button.addEventListener("click", () => {
@@ -78,9 +79,16 @@ filterButtons.forEach((button) => {
     });
 
     const filter = button.dataset.filter;
+    let visibleCount = 0;
     galleryItems.forEach((item) => {
-      item.hidden = filter !== "all" && item.dataset.category !== filter;
+      const categories = (item.dataset.categories || item.dataset.category || "").split(/\s+/);
+      item.hidden = filter !== "all" && !categories.includes(filter);
+      if (!item.hidden) visibleCount += 1;
     });
+
+    if (galleryResultCount) {
+      galleryResultCount.textContent = `Showing ${visibleCount} ${visibleCount === 1 ? "photo" : "photos"}`;
+    }
   });
 });
 

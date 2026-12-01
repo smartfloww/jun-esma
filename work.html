@@ -37,31 +37,36 @@
     </section>
 
     <section class="gallery-section section-pad">
-      <div class="section-topline"><span>Finished hair</span><span>Select a style to see more detail</span></div>
-      <div class="gallery-controls" role="group" aria-label="Filter finished hairstyles">
-        <button class="filter-button active" type="button" data-filter="all" aria-pressed="true">All styles</button>
-        <button class="filter-button" type="button" data-filter="smooth" aria-pressed="false">Smooth &amp; straight</button>
-        <button class="filter-button" type="button" data-filter="colour" aria-pressed="false">Colour</button>
-        <button class="filter-button" type="button" data-filter="curls" aria-pressed="false">Curls &amp; waves</button>
+      <div class="section-topline"><span>Selected salon work</span><span>Finished looks and moments in the chair</span></div>
+      <div class="gallery-controls" role="group" aria-label="Filter salon work">
+        <button class="filter-button active" type="button" data-filter="all" aria-pressed="true">All work <span class="filter-count">5</span></button>
+        <button class="filter-button" type="button" data-filter="finished" aria-pressed="false">Finished styles <span class="filter-count">4</span></button>
+        <button class="filter-button" type="button" data-filter="colour" aria-pressed="false">Colour <span class="filter-count">2</span></button>
+        <button class="filter-button" type="button" data-filter="in-salon" aria-pressed="false">In the salon <span class="filter-count">1</span></button>
       </div>
       <div class="gallery-grid">
-        <button class="gallery-item" type="button" data-category="smooth" data-caption="Sleek, glossy lengths" aria-label="View photograph: Sleek, glossy lengths">
+        <button class="gallery-item" type="button" data-categories="finished" data-caption="Sleek, glossy lengths" aria-label="View photograph: Sleek, glossy lengths">
           <img src="imgs/optimized/work-1-480.webp" srcset="imgs/optimized/work-1-480.webp 480w, imgs/optimized/work-1-960.webp 960w" sizes="(max-width: 640px) 84vw, (max-width: 980px) 45vw, 30vw" alt="Close view of sleek, glossy brunette hair" width="480" height="600" loading="lazy">
           <span class="gallery-caption">Sleek, glossy lengths</span><span class="gallery-open" aria-hidden="true">↗</span>
         </button>
-        <button class="gallery-item" type="button" data-category="colour" data-caption="Soft, natural dimension" aria-label="View photograph: Soft, natural dimension">
+        <button class="gallery-item" type="button" data-categories="finished colour" data-caption="Soft, natural dimension" aria-label="View photograph: Soft, natural dimension">
           <img src="imgs/optimized/work-2-480.webp" srcset="imgs/optimized/work-2-480.webp 480w, imgs/optimized/work-2-960.webp 960w" sizes="(max-width: 640px) 84vw, (max-width: 980px) 45vw, 30vw" alt="Close view of soft highlights through long hair" width="480" height="600" loading="lazy">
           <span class="gallery-caption">Soft, natural dimension</span><span class="gallery-open" aria-hidden="true">↗</span>
         </button>
-        <button class="gallery-item" type="button" data-category="curls" data-caption="Soft, dimensional curls" aria-label="View photograph: Soft, dimensional curls">
+        <button class="gallery-item" type="button" data-categories="finished" data-caption="Soft, dimensional curls" aria-label="View photograph: Soft, dimensional curls">
           <img src="imgs/optimized/work-3-480.webp" srcset="imgs/optimized/work-3-480.webp 480w, imgs/optimized/work-3-960.webp 960w" sizes="(max-width: 640px) 84vw, (max-width: 980px) 45vw, 30vw" alt="Long, soft curls with dimensional colour" width="480" height="606" loading="lazy">
           <span class="gallery-caption">Soft, dimensional curls</span><span class="gallery-open" aria-hidden="true">↗</span>
         </button>
-        <button class="gallery-item" type="button" data-category="curls" data-caption="Defined curls, smooth finish" aria-label="View photograph: Defined curls, smooth finish">
+        <button class="gallery-item" type="button" data-categories="finished" data-caption="Defined curls, smooth finish" aria-label="View photograph: Defined curls, smooth finish">
           <img src="imgs/optimized/work-4-480.webp" srcset="imgs/optimized/work-4-480.webp 480w, imgs/optimized/work-4-960.webp 960w" sizes="(max-width: 640px) 84vw, (max-width: 980px) 45vw, 30vw" alt="Close view of defined curls with a smooth finish" width="480" height="600" loading="lazy">
           <span class="gallery-caption">Defined curls, smooth finish</span><span class="gallery-open" aria-hidden="true">↗</span>
         </button>
+        <button class="gallery-item" type="button" data-categories="colour in-salon" data-caption="A fresh copper colour, shaped in the chair" aria-label="View photograph: A fresh copper colour, shaped in the chair">
+          <img src="imgs/optimized/work-copper-480.webp" srcset="imgs/optimized/work-copper-480.webp 480w, imgs/optimized/work-copper-960.webp 960w" sizes="(max-width: 640px) 48vw, (max-width: 980px) 45vw, 30vw" alt="Stylist shaping a client's vivid copper hair" width="480" height="480" loading="lazy">
+          <span class="gallery-caption">A fresh copper colour</span><span class="gallery-open" aria-hidden="true">↗</span>
+        </button>
       </div>
+      <p class="gallery-result-count" role="status" aria-live="polite">Showing 5 photos</p>
     </section>
 
     <section class="work-invite mobile-cta-stop">
