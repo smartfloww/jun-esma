@@ -418,6 +418,24 @@ h1 span, h2 span { color: var(--terracotta); }
 .service-row > span { display: flex; align-items: center; gap: 9px; }
 .service-row strong { flex: 0 0 auto; font-size: 12px; font-weight: 600; text-align: right; }
 .service-row .price-note { color: var(--stone); font-size: 10px; font-weight: 400; }
+.service-meta {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: baseline;
+  gap: 14px;
+  text-align: right;
+}
+.service-meta small {
+  color: var(--stone);
+  font-size: 10px;
+  white-space: nowrap;
+}
+.message-price-link {
+  flex: 0 0 auto;
+  text-align: right;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .promo-badge {
   padding: 3px 6px;
   background: #e8d7a8;
@@ -718,6 +736,8 @@ h1 span, h2 span { color: var(--terracotta); }
   .service-row { min-height: 47px; font-size: 11px; }
   .service-row strong { font-size: 11px; }
   .service-row .price-note { max-width: 115px; font-size: 9px; }
+  .service-meta { gap: 8px; }
+  .service-meta small { font-size: 9px; }
   .menu-bottom h2, .work-invite h2 { font-size: clamp(41px, 10vw, 60px); }
   .work-hero { padding: 65px var(--gutter) 54px; }
   .work-hero h1 { font-size: clamp(54px, 12vw, 77px); }
