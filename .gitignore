@@ -1,0 +1,7 @@
+# Never commit real secrets. Only .env.example belongs in git.
+.env
+.env.*
+!.env.example
+node_modules/
+.DS_Store
+*.log

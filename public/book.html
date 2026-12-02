@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f1e7">
+  <title>Book Now | Jun Esma Salon, Cebu</title>
+  <meta name="description" content="Book your appointment at Jun Esma Salon online. Choose your services, pick a date and time, and reserve your slot with a PHP 100 deposit.">
+  <meta property="og:title" content="Book Now | Jun Esma Salon">
+  <meta property="og:description" content="Online booking at Jun Esma Salon, Banilad, Cebu City.">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/booking.css">
+</head>
+<body class="visit-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="topline"><span>Banilad, Cebu City</span><span>Tuesday–Sunday · 9:00 AM–7:00 PM</span></div>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand-lockup" href="/" aria-label="Jun Esma Salon home"><img src="/imgs/optimized/brand-emblem.webp" alt="" width="42" height="42"><span><strong>JUN ESMA</strong><small>SALON · CEBU</small></span></a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-navigation" aria-label="Open navigation"><span></span><span></span></button>
+      <nav class="nav-links" id="primary-navigation" aria-label="Primary navigation">
+        <a href="/">Home</a><a href="/services.html">Services</a><a href="/work.html">Our work</a><a href="/about.html">About us</a>
+        <a class="nav-cta" href="/book">Book now <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="visit-hero booking-hero">
+      <div class="visit-hero-inner">
+        <div class="visit-hero-copy">
+          <p class="eyebrow">Online booking · Banilad, Cebu</p>
+          <h1>Book your<br>visit <span>online.</span></h1>
+          <p>Choose your services, pick a date and time, and secure the slot with a small deposit.</p>
+        </div>
+        <figure class="visit-hero-image">
+          <img src="/imgs/optimized/salon-interior-480.webp" srcset="/imgs/optimized/salon-interior-480.webp 480w, /imgs/optimized/salon-interior-960.webp 960w" sizes="(max-width: 720px) 100vw, 46vw" alt="Inside Jun Esma Salon, ready for your appointment" width="960" height="768">
+          <figcaption>Inside Jun Esma Salon · Banilad</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="booking-layout mobile-cta-stop">
+      <div class="booking-steps" aria-label="Booking progress">
+        <span class="booking-step" data-step="1"><small>Step 1</small>Services</span>
+        <span class="booking-step" data-step="2"><small>Step 2</small>Date &amp; time</span>
+        <span class="booking-step" data-step="3"><small>Step 3</small>Details &amp; pay</span>
+      </div>
+
+      <!-- STEP 1: SELECT SERVICES -->
+      <div class="booking-panel" id="step-1">
+        <p class="eyebrow">Step 1 · Choose your services</p>
+        <h2 class="booking-heading">What would<br>you like <span>done?</span></h2>
+        <p class="booking-note">Tap a service to add it. Tap again for more of the same. Up to 4 services per booking. Bridal and groom makeovers are arranged by message.</p>
+        <div id="service-categories"></div>
+      </div>
+
+      <!-- STEP 2: DATE AND TIME -->
+      <div class="booking-panel" id="step-2" hidden>
+        <p class="eyebrow">Step 2 · Pick a date and time</p>
+        <h2 class="booking-heading">When suits<br>you <span>best?</span></h2>
+        <p class="booking-note">We're open Tuesday to Sunday, 9:00 AM to 7:00 PM. Start times are every 30 minutes.</p>
+        <div class="booking-calendar" id="calendar"></div>
+        <div class="time-grid" id="time-grid" aria-label="Available start times"></div>
+        <p class="booking-msg" id="time-msg" role="status" aria-live="polite"></p>
+      </div>
+
+      <!-- STEP 3: DETAILS AND PAY -->
+      <div class="booking-panel" id="step-3" hidden>
+        <p class="eyebrow">Step 3 · Your details</p>
+        <h2 class="booking-heading">Almost <span>there.</span></h2>
+        <p class="booking-note">Enter your details and pay the PHP 110 reservation fee: a PHP 100 deposit (deducted from your bill at the salon) plus a PHP 10 website maintenance fee.</p>
+        <form class="booking-form" id="details-form" novalidate>
+          <label class="field-label" for="field-name">Full name
+            <input id="field-name" name="name" type="text" autocomplete="name" required placeholder="e.g. Maria Santos">
+          </label>
+          <label class="field-label" for="field-email">Email
+            <input id="field-email" name="email" type="email" autocomplete="email" required placeholder="you@email.com">
+          </label>
+          <label class="field-label" for="field-mobile">Mobile number
+            <input id="field-mobile" name="mobile" type="tel" autocomplete="tel" required placeholder="09XX XXX XXXX">
+          </label>
+          <p class="booking-msg" id="form-msg" role="status" aria-live="polite"></p>
+          <button class="button button-ink booking-pay-btn" type="submit" id="pay-btn">Pay ₱110 &amp; book <span aria-hidden="true">↗</span></button>
+        </form>
+      </div>
+
+      <!-- SUMMARY BOX: always visible while booking -->
+      <aside class="booking-summary" aria-label="Booking summary">
+        <p class="eyebrow">Your booking</p>
+        <div class="summary-lines" id="summary-lines">
+          <p class="summary-empty">No services selected yet.</p>
+        </div>
+        <div class="summary-totals" id="summary-totals" hidden>
+          <div class="summary-row"><span>Total appointment time</span><strong id="summary-time"></strong></div>
+          <div class="summary-row"><span>Total price</span><strong id="summary-price"></strong></div>
+          <div class="summary-row summary-when" id="summary-when" hidden><span>When</span><strong id="summary-when-value"></strong></div>
+          <div class="summary-row summary-deposit"><span>Deposit</span><strong>₱100</strong></div>
+          <div class="summary-row summary-deposit"><span>Platform fee</span><strong>₱10</strong></div>
+          <div class="summary-row summary-pay"><span>To pay online</span><strong>₱110</strong></div>
+        </div>
+        <button class="button button-paper booking-next" id="next-btn" type="button" disabled>Next <span aria-hidden="true">↗</span></button>
+        <button class="button button-paper booking-back" id="back-btn" type="button" hidden>Back</button>
+        <p class="summary-max-note" id="max-note" role="status" aria-live="polite"></p>
+      </aside>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-main">
+      <a class="brand-lockup footer-brand" href="/" aria-label="Jun Esma Salon home"><img src="/imgs/optimized/brand-emblem.webp" alt="" width="46" height="46"><span><strong>JUN ESMA</strong><small>SALON · CEBU</small></span></a>
+      <p class="footer-note">Hair, colour and beauty<br>in Banilad, Cebu City.</p>
+      <div class="footer-links"><span>Explore</span><a href="/services.html">Services</a><a href="/work.html">Our work</a><a href="/about.html">About us</a></div>
+      <div class="footer-links"><span>Say hello</span><a href="tel:+639069770277">+63 906 977 0277</a><a href="mailto:junesmasalon@gmail.com">junesmasalon@gmail.com</a><a href="https://m.me/100063753475242" target="_blank" rel="noopener">Messenger ↗</a></div>
+    </div>
+    <div class="footer-bottom"><span>678 Jun Esma Residence, Governor Cuenco Avenue, Banilad, Cebu City, 6000</span><span>© <span class="year"></span> Jun Esma Salon</span></div>
+  </footer>
+  <script src="/js/main.js"></script>
+  <script src="/js/book.js"></script>
+</body>
+</html>

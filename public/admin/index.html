@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f1e7">
+  <title>Salon Admin | Jun Esma Salon</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/booking.css">
+</head>
+<body class="visit-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="topline"><span>Banilad, Cebu City</span><span>Salon admin</span></div>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand-lockup" href="/" aria-label="Jun Esma Salon home"><img src="/imgs/optimized/brand-emblem.webp" alt="" width="42" height="42"><span><strong>JUN ESMA</strong><small>SALON · CEBU</small></span></a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="/">Back to website <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="admin-wrap">
+      <!-- LOGIN: shown when logged out -->
+      <section id="login-view" hidden>
+        <div class="admin-hero">
+          <p class="eyebrow">Private · Owner page</p>
+          <h1>Salon <span>admin.</span></h1>
+          <p>Log in with your admin email and password. Admin users are created in the Supabase dashboard.</p>
+        </div>
+        <form class="admin-login booking-form" id="login-form" novalidate>
+          <label class="field-label" for="admin-email">Email
+            <input id="admin-email" type="email" autocomplete="username" required placeholder="admin@junesmasalon.com">
+          </label>
+          <label class="field-label" for="admin-password">Password
+            <input id="admin-password" type="password" autocomplete="current-password" required placeholder="Your password">
+          </label>
+          <p class="admin-msg" id="login-msg" role="status" aria-live="polite"></p>
+          <button class="button button-ink" type="submit" style="width:100%">Log in</button>
+        </form>
+      </section>
+
+      <!-- LOGGED IN -->
+      <section id="app-view" hidden>
+        <div class="admin-hero">
+          <p class="eyebrow">Bookings &amp; revenue</p>
+          <h1>Salon <span>admin.</span></h1>
+          <p id="admin-greeting"></p>
+        </div>
+
+        <div class="admin-tabs" role="tablist" aria-label="Admin sections">
+          <button class="filter-button active" type="button" id="tab-bookings" aria-pressed="true">Bookings</button>
+          <button class="filter-button" type="button" id="tab-revenue" aria-pressed="false">Revenue</button>
+          <button class="filter-button" type="button" id="admin-logout" aria-pressed="false">Log out</button>
+        </div>
+
+        <!-- TAB 1: BOOKINGS -->
+        <div id="view-bookings">
+          <div class="admin-subtabs">
+            <button class="filter-button active" type="button" data-status="pending" aria-pressed="true">Pending</button>
+            <button class="filter-button" type="button" data-status="paid" aria-pressed="false">Paid</button>
+            <button class="filter-button" type="button" data-status="completed" aria-pressed="false">Completed</button>
+          </div>
+          <div class="admin-toolbar">
+            <label for="admin-date">Date</label>
+            <input type="date" id="admin-date">
+            <span class="admin-count" id="bookings-count"></span>
+          </div>
+          <p class="admin-msg" id="bookings-msg" role="status" aria-live="polite"></p>
+          <div class="admin-list" id="bookings-list"></div>
+        </div>
+
+        <!-- TAB 2: REVENUE -->
+        <div id="view-revenue" hidden>
+          <div class="admin-subtabs">
+            <button class="filter-button active" type="button" data-scope="day" aria-pressed="true">By day</button>
+            <button class="filter-button" type="button" data-scope="week" aria-pressed="false">By week</button>
+            <button class="filter-button" type="button" data-scope="month" aria-pressed="false">By month</button>
+          </div>
+          <div class="admin-toolbar">
+            <label for="revenue-start">Start date</label>
+            <input type="date" id="revenue-start">
+          </div>
+          <div class="admin-stats">
+            <div class="admin-stat"><span>Bookings</span><strong id="stat-count">–</strong></div>
+            <div class="admin-stat"><span>Online collected</span><strong id="stat-online">–</strong></div>
+            <div class="admin-stat"><span>Services value</span><strong id="stat-value">–</strong></div>
+            <div class="admin-stat"><span>Left at salon</span><strong id="stat-remaining">–</strong></div>
+          </div>
+          <div class="admin-graph">
+            <p class="admin-graph-title">Earnings (paid + completed services value)</p>
+            <div class="admin-bars" id="revenue-bars"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-bottom"><span>678 Jun Esma Residence, Governor Cuenco Avenue, Banilad, Cebu City, 6000</span><span>© <span class="year"></span> Jun Esma Salon</span></div>
+  </footer>
+  <script src="/js/main.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>
