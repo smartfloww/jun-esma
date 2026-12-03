@@ -23,8 +23,8 @@
       noteEl.textContent = 'Thank you! Your appointment is confirmed.';
     } else if (status === 'pending') {
       statusEl.classList.add('is-pending');
-      statusEl.textContent = 'Payment pending.';
-      noteEl.textContent = 'We are still waiting for the payment to finish. This page updates automatically.';
+      statusEl.textContent = 'Confirming your payment…';
+      noteEl.textContent = 'We are verifying your payment with HitPay. This can take a few moments; this page updates automatically.';
     } else if (status === 'failed') {
       statusEl.classList.add('is-failed');
       statusEl.textContent = 'Payment not completed.';

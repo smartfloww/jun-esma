@@ -24,52 +24,65 @@ const router = express.Router();
 // Capture the raw body bytes BEFORE parsing, because the signature is
 // computed over exactly the bytes HitPay sent. This router is mounted
 // at /hitpay-webhook in server.js, so the path inside is '/'.
-router.post('/', (req, res, next) => {
+function captureRawBody(req, res, next) {
   const chunks = [];
   req.on('data', (chunk) => chunks.push(chunk));
   req.on('end', () => {
     req.rawBody = Buffer.concat(chunks);
     try {
       req.body = req.rawBody.length ? JSON.parse(req.rawBody.toString('utf8')) : {};
-    } catch {
-      req.body = {};
+    } catch (err) {
+      console.error('Webhook: invalid JSON body:', err);
+      return res.status(400).send('invalid JSON');
     }
     next();
   });
-  req.on('error', () => res.status(400).send('read error'));
-}, (req, res) => {
-  const rawBody = req.rawBody ? req.rawBody.toString('utf8') : '';
-  const signature = req.get('Hitpay-Signature');
-  if (!hitpay.verifySignature(rawBody, signature)) {
-    return res.status(401).send('invalid signature');
-  }
+  req.on('error', (err) => {
+    console.error('Webhook: request body read failed:', err);
+    if (!res.headersSent) res.status(400).send('read error');
+  });
+}
 
-  const event = req.body || {};
-  const status = String(event.status || '').toLowerCase();
+router.post('/', captureRawBody, async (req, res) => {
+  try {
+    const rawBody = req.rawBody ? req.rawBody.toString('utf8') : '';
+    const signature = req.get('Hitpay-Signature');
+    if (!hitpay.verifySignature(rawBody, signature)) {
+      return res.status(401).send('invalid signature');
+    }
 
-  // Find the booking by its HitPay payment request id, or by the
-  // reference number (which is the booking id) as a fallback.
-  const paymentRequestId = event.payment_request_id || event.id;
-  const reference = event.reference_number || null;
+    const event = req.body || {};
+    const status = String(event.status || '').toLowerCase();
 
-  (async () => {
+    // Find the booking by its HitPay payment request id, or by the
+    // reference number (which is the booking id) as a fallback.
+    const paymentRequestId = event.payment_request_id || event.id;
+    const reference = event.reference_number || null;
     let booking = null;
     if (paymentRequestId) {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('bookings')
         .select('id, status, hitpay_payment_request_id')
         .eq('status', 'pending')
         .eq('hitpay_payment_request_id', paymentRequestId)
         .maybeSingle();
+      if (error) {
+        console.error('Webhook: Supabase payment request booking lookup failed:', error);
+        throw new Error('Could not look up booking by payment request id', { cause: error });
+      }
       booking = data;
     }
     if (!booking && reference) {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('bookings')
         .select('id, status, hitpay_payment_request_id')
         .eq('status', 'pending')
         .eq('id', reference)
         .maybeSingle();
+      if (error) {
+        console.error('Webhook: Supabase reference booking lookup failed:', error);
+        throw new Error('Could not look up booking by reference', { cause: error });
+      }
       booking = data;
     }
     if (!booking) {
@@ -87,11 +100,11 @@ router.post('/', (req, res, next) => {
       return res.status(200).send('ok');
     }
     // Any other status (pending and so on): nothing to do yet.
-    res.status(200).send('ignored');
-  })().catch((err) => {
-    console.error('webhook error:', err.message);
-    res.status(500).send('error');
-  });
+    return res.status(200).send('ignored');
+  } catch (err) {
+    console.error('Webhook processing failed:', err);
+    return res.status(500).send('error');
+  }
 });
 
 module.exports = router;

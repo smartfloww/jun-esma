@@ -18,13 +18,18 @@ function minutesAgoIso(minutes) {
 // Mark one booking paid and record the payment. Safe to run twice:
 // the payment insert is skipped when a payment row already exists.
 async function markPaid(booking) {
-  const { data: existing } = await supabase
+  const { data: existing, error: existingError } = await supabase
     .from('payments')
     .select('id')
     .eq('booking_id', booking.id)
     .maybeSingle();
+  if (existingError) {
+    console.error(`Supabase payment lookup failed for booking ${booking.id}:`, existingError);
+    throw new Error(`Could not check existing payment for booking ${booking.id}`, { cause: existingError });
+  }
+
   if (!existing) {
-    await supabase.from('payments').insert({
+    const { error: insertError } = await supabase.from('payments').insert({
       booking_id: booking.id,
       amount: config.depositAmount + config.platformFee,
       currency: config.currency,
@@ -32,22 +37,49 @@ async function markPaid(booking) {
       status: 'paid',
       paid_at: new Date().toISOString()
     });
+    if (insertError) {
+      console.error(`Supabase payment insert failed for booking ${booking.id}:`, insertError);
+      throw new Error(`Could not record payment for booking ${booking.id}`, { cause: insertError });
+    }
   }
-  await supabase
+
+  const { data, error } = await supabase
     .from('bookings')
     .update({ status: 'paid', updated_at: new Date().toISOString() })
     .eq('id', booking.id)
-    .eq('status', 'pending'); // only once
+    .eq('status', 'pending')
+    .select('id')
+    .maybeSingle();
+  if (error) {
+    console.error(`Supabase paid status update failed for booking ${booking.id}:`, error);
+    throw new Error(`Could not mark booking ${booking.id} as paid`, { cause: error });
+  }
+  if (!data) {
+    const error = new Error(`No pending booking was updated for booking ${booking.id}`);
+    console.error(`Supabase paid status update failed for booking ${booking.id}:`, error);
+    throw error;
+  }
 }
 
 // Mark one booking failed forever. Failed frees the slot because
 // failed bookings never count toward capacity.
 async function markFailed(booking) {
-  await supabase
+  const { data, error } = await supabase
     .from('bookings')
     .update({ status: 'failed', updated_at: new Date().toISOString() })
     .eq('id', booking.id)
-    .eq('status', 'pending'); // only once
+    .eq('status', 'pending')
+    .select('id')
+    .maybeSingle();
+  if (error) {
+    console.error(`Supabase failed status update failed for booking ${booking.id}:`, error);
+    throw new Error(`Could not mark booking ${booking.id} as failed`, { cause: error });
+  }
+  if (!data) {
+    const error = new Error(`No pending booking was updated for booking ${booking.id}`);
+    console.error(`Supabase failed status update failed for booking ${booking.id}:`, error);
+    throw error;
+  }
 }
 
 async function sweepOnce() {
@@ -57,7 +89,10 @@ async function sweepOnce() {
     .select('id, hitpay_payment_request_id')
     .eq('status', 'pending')
     .lt('created_at', cutoff);
-  if (error) throw error;
+  if (error) {
+    console.error('Supabase stale booking lookup failed:', error);
+    throw error;
+  }
 
   for (const booking of stale || []) {
     try {
@@ -78,7 +113,7 @@ async function sweepOnce() {
       // booking pending for now; the next sweep run retries it because
       // its status is still "pending". The hold has already expired, so
       // it no longer blocks anyone.
-      console.error(`Sweep: could not check booking ${booking.id}: ${err.message}`);
+      console.error(`Sweep: could not reconcile booking ${booking.id}:`, err);
     }
   }
 }
@@ -89,7 +124,7 @@ function startSweep() {
     try {
       await sweepOnce();
     } catch (err) {
-      console.error('Sweep run failed:', err.message);
+      console.error('Sweep run failed:', err);
     }
   };
   tick();
