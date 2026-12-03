@@ -88,12 +88,34 @@
     }, 0);
   }
 
+  function scrollIntoViewIfNeeded(element) {
+    if (!element) return;
+    var bounds = element.getBoundingClientRect();
+    var header = document.querySelector('.site-header');
+    var topInset = header ? header.getBoundingClientRect().bottom : 0;
+    var bottomInset = window.innerHeight;
+    var summary = document.querySelector('.booking-summary');
+    if (summary && getComputedStyle(summary).position === 'fixed') {
+      bottomInset = Math.min(bottomInset, summary.getBoundingClientRect().top);
+    }
+    if (bounds.top >= topInset && bounds.bottom <= bottomInset) return;
+    var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    element.scrollIntoView({
+      block: 'nearest',
+      behavior: reduceMotion ? 'auto' : 'smooth'
+    });
+  }
+
   function setExpandedCategory(category) {
     expandedCategory = expandedCategory === category ? null : category;
     document.querySelectorAll('.booking-category').forEach(function (section) {
       var isExpanded = section.dataset.category === expandedCategory;
       section.classList.toggle('is-collapsed', !isExpanded);
       section.querySelector('.category-toggle').setAttribute('aria-expanded', String(isExpanded));
+      if (isExpanded) {
+        var panel = section.querySelector('.category-panel');
+        window.setTimeout(function () { scrollIntoViewIfNeeded(panel); }, 300);
+      }
     });
   }
 
@@ -396,6 +418,7 @@
     msg.textContent = 'Checking available times…';
     msg.className = 'booking-msg';
     updateStepUI();
+    scrollIntoViewIfNeeded(grid);
 
     fetch(AVAILABILITY_URL, {
       method: 'POST',
@@ -421,6 +444,7 @@
       }
       availabilityLoading = false;
       renderTimes(data.times);
+      scrollIntoViewIfNeeded(grid);
     }).catch(function () {
       if (requestId !== availabilityRequestId) return;
       availabilityLoading = false;

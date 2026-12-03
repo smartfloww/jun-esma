@@ -9,6 +9,7 @@
 
   var supabaseClient = null;
   var currentStatus = 'paid';
+  var currentBookingPeriod = 'day';
   var currentScope = 'day';
   var bookingRequest = 0;
   var revenueRequest = 0;
@@ -18,10 +19,63 @@
   }
 
   function pad2(n) { return String(n).padStart(2, '0'); }
+  function dateKey(date) {
+    return date.getUTCFullYear() + '-' + pad2(date.getUTCMonth() + 1) + '-' + pad2(date.getUTCDate());
+  }
+
   function todayKey() {
-    return new Intl.DateTimeFormat('en-CA', {
+    var parts = new Intl.DateTimeFormat('en', {
       timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit'
-    }).format(new Date());
+    }).formatToParts(new Date()).reduce(function (result, part) {
+      if (part.type !== 'literal') result[part.type] = part.value;
+      return result;
+    }, {});
+    return parts.year + '-' + parts.month + '-' + parts.day;
+  }
+
+  function bookingRange() {
+    var today = todayKey();
+    var parts = today.split('-').map(Number);
+    var anchor = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+    var start = anchor;
+    var end;
+    if (currentBookingPeriod === 'custom') {
+      var selected = $('#admin-date').value;
+      if (!selected) return null;
+      var selectedParts = selected.split('-').map(Number);
+      start = new Date(Date.UTC(selectedParts[0], selectedParts[1] - 1, selectedParts[2]));
+      end = new Date(start.getTime() + 86400000);
+    } else if (currentBookingPeriod === 'week') {
+      start = new Date(anchor.getTime() - ((anchor.getUTCDay() + 6) % 7) * 86400000);
+      end = new Date(start.getTime() + 7 * 86400000);
+    } else if (currentBookingPeriod === 'month') {
+      start = new Date(Date.UTC(parts[0], parts[1] - 1, 1));
+      end = new Date(Date.UTC(parts[0], parts[1], 1));
+    } else {
+      end = new Date(anchor.getTime() + 86400000);
+    }
+    return { start: dateKey(start), end: dateKey(end) };
+  }
+
+  function bookingPeriodLabel() {
+    if (currentBookingPeriod === 'week') return 'this week';
+    if (currentBookingPeriod === 'month') return 'this month';
+    if (currentBookingPeriod === 'custom') {
+      var selected = $('#admin-date').value;
+      if (!selected) return 'the selected date';
+      var parts = selected.split('-').map(Number);
+      return new Intl.DateTimeFormat('en-PH', {
+        timeZone: 'Asia/Manila', month: 'long', day: 'numeric', year: 'numeric'
+      }).format(new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], 12)));
+    }
+    return 'today';
+  }
+
+  function bookingHeading() {
+    if (currentBookingPeriod === 'week') return "This week's bookings";
+    if (currentBookingPeriod === 'month') return "This month's bookings";
+    if (currentBookingPeriod === 'custom') return 'Bookings for ' + bookingPeriodLabel();
+    return "Today's bookings";
   }
 
   // ---- Setup ---------------------------------------------------------------
@@ -46,9 +100,7 @@
     $('#app-view').hidden = false;
     $('#admin-greeting').textContent = 'Logged in as ' + email + '. Manage appointments and review revenue.';
     var dateInput = $('#admin-date');
-    if (!dateInput.value) dateInput.value = todayKey();
-    var startInput = $('#revenue-start');
-    if (!startInput.value) startInput.value = todayKey();
+    dateInput.value = todayKey();
     showRoute(window.location.pathname, false);
   }
 
@@ -95,26 +147,49 @@
   // ---- TAB 1: bookings -------------------------------------------------------
 
   function loadBookings() {
-    var date = $('#admin-date').value;
+    var range = bookingRange();
     var msg = $('#bookings-msg');
+    $('#bookings-period-title').textContent = bookingHeading();
     var request = ++bookingRequest;
     msg.textContent = '';
+    $('#bookings-list').setAttribute('aria-busy', 'false');
+    if (!range) {
+      $('#bookings-count').textContent = 'Choose a date to view bookings';
+      renderBookings([]);
+      return;
+    }
+    msg.textContent = 'Loading bookings…';
+    $('#bookings-list').setAttribute('aria-busy', 'true');
     getSession().then(function (session) {
       if (!session) return showLogin();
       var url = '/api/admin/bookings?status=' + encodeURIComponent(currentStatus) +
-        '&date=' + encodeURIComponent(date);
+        '&start=' + encodeURIComponent(range.start) +
+        '&end=' + encodeURIComponent(range.end);
       return fetch(url, { headers: authHeaders(session) })
         .then(function (res) { return res.json(); })
         .then(function (data) {
           if (request !== bookingRequest) return;
-          if (data.error) { msg.textContent = data.error; return; }
-          $('#bookings-count').textContent = data.dayCount === null
-            ? data.bookings.length + ' booking' + (data.bookings.length === 1 ? '' : 's')
-            : 'Bookings on ' + date + ': ' + data.dayCount + ' today overall';
+          if (data.error) {
+            $('#bookings-list').setAttribute('aria-busy', 'false');
+            msg.textContent = data.error;
+            return;
+          }
+          msg.textContent = '';
+          $('#bookings-list').setAttribute('aria-busy', 'false');
+          var counts = data.statusCounts || {};
+          ['paid', 'pending', 'completed'].forEach(function (status) {
+            $('#' + status + '-count').textContent = String(Number(counts[status]) || 0);
+          });
+          var selectedCount = Number(counts[currentStatus]);
+          if (!Number.isFinite(selectedCount)) selectedCount = (data.bookings || []).length;
+          $('#bookings-count').textContent = selectedCount + ' booking' + (selectedCount === 1 ? '' : 's');
           renderBookings(data.bookings || []);
         });
     }).catch(function () {
-      if (request === bookingRequest) msg.textContent = 'Could not load bookings. Please log in again.';
+      if (request === bookingRequest) {
+        $('#bookings-list').setAttribute('aria-busy', 'false');
+        msg.textContent = 'Could not load bookings. Please log in again.';
+      }
     });
   }
 
@@ -126,68 +201,26 @@
     return lines.join(', ') || '—';
   }
 
-  function minutesLabel(minutes) {
-    minutes = Number(minutes) || 0;
-    var h = Math.floor(minutes / 60);
-    var m = minutes % 60;
-    if (m === 0) { return h + (h === 1 ? ' hour' : ' hours'); }
-    if (h === 0) { return m + ' min'; }
-    return h + 'h ' + m + 'm';
-  }
-
   function renderBookings(bookings) {
-    var list = $('#bookings-list');
-    list.innerHTML = '';
+    var body = $('#bookings-table-body');
+    var cards = $('#bookings-cards');
+    body.innerHTML = '';
+    cards.innerHTML = '';
     if (bookings.length === 0) {
       var empty = document.createElement('p');
       empty.className = 'admin-empty';
-      empty.textContent = 'No ' + currentStatus + ' bookings for this date.';
-      list.appendChild(empty);
+      empty.textContent = 'No ' + currentStatus + ' bookings for ' + bookingPeriodLabel() + '.';
+      cards.appendChild(empty.cloneNode(true));
+      var row = document.createElement('tr');
+      var cell = document.createElement('td');
+      cell.colSpan = 6;
+      cell.appendChild(empty);
+      row.appendChild(cell);
+      body.appendChild(row);
       return;
     }
 
     bookings.forEach(function (booking) {
-      var card = document.createElement('article');
-      card.className = 'admin-card';
-
-      var top = document.createElement('div');
-      top.className = 'admin-card-top';
-      var strong = document.createElement('strong');
-      strong.textContent = booking.name;
-      var when = document.createElement('time');
-      when.className = 'admin-card-time';
-      when.dateTime = booking.appointment_date + 'T' + booking.start_time;
-      when.textContent = booking.appointment_date + ' · ' + booking.start_time;
-      var chip = document.createElement('span');
-      chip.className = 'admin-status-chip' + (booking.status === 'completed' ? ' is-completed' : '');
-      chip.textContent = booking.status;
-      top.appendChild(strong);
-      top.appendChild(when);
-      top.appendChild(chip);
-
-      var rows = document.createElement('div');
-      rows.className = 'admin-rows';
-      var remaining = (Number(booking.total_price) || 0) - (Number(booking.deposit_amount) || 0);
-      var items = [
-        ['Email', booking.email],
-        ['Mobile', booking.mobile],
-        ['Services', serviceLines(booking)],
-        ['Total appointment time', minutesLabel(booking.duration_minutes)],
-        ['Total price', money(booking.total_price)],
-        ['Paid online', money((Number(booking.deposit_amount) || 0) + (Number(booking.platform_fee) || 0))],
-        ['Remaining at salon', money(remaining)]
-      ];
-      items.forEach(function (pair) {
-        var row = document.createElement('div');
-        var label = document.createElement('span');
-        label.textContent = pair[0];
-        var value = document.createElement('strong');
-        value.textContent = pair[1];
-        row.appendChild(label);
-        row.appendChild(value);
-        rows.appendChild(row);
-      });
-
       var actions = document.createElement('div');
       actions.className = 'admin-actions';
       if (booking.status === 'paid') {
@@ -207,14 +240,83 @@
         actions.appendChild(cancelBtn);
       }
 
-      card.appendChild(top);
-      card.appendChild(rows);
-      card.appendChild(actions);
-      list.appendChild(card);
+      var payment = document.createElement('small');
+      payment.className = 'admin-payment-note';
+      payment.textContent = booking.status === 'pending' ? 'Payment pending' : 'Paid';
+
+      var chip = document.createElement('span');
+      chip.className = 'admin-status-chip is-' + booking.status;
+      chip.textContent = booking.status;
+
+      var time = document.createElement('time');
+      time.dateTime = booking.appointment_date + 'T' + booking.start_time;
+      time.textContent = booking.appointment_date + ' · ' + booking.start_time;
+
+      var row = document.createElement('tr');
+      var customer = document.createElement('td');
+      var customerName = document.createElement('strong');
+      customerName.textContent = booking.name;
+      customer.appendChild(customerName);
+      var appointment = document.createElement('td');
+      appointment.appendChild(time.cloneNode(true));
+      var services = document.createElement('td');
+      services.textContent = serviceLines(booking);
+      var total = document.createElement('td');
+      total.className = 'admin-price-cell';
+      total.textContent = money(booking.total_price);
+      var status = document.createElement('td');
+      status.appendChild(chip.cloneNode(true));
+      status.appendChild(payment.cloneNode(true));
+      var actionCell = document.createElement('td');
+      actionCell.appendChild(actions);
+      [customer, appointment, services, total, status, actionCell].forEach(function (cell) {
+        row.appendChild(cell);
+      });
+      body.appendChild(row);
+
+      var card = document.createElement('article');
+      card.className = 'admin-booking-card';
+      var heading = document.createElement('div');
+      heading.className = 'admin-booking-card-heading';
+      var name = document.createElement('strong');
+      name.textContent = booking.name;
+      heading.appendChild(name);
+      heading.appendChild(chip.cloneNode(true));
+      var details = document.createElement('dl');
+      [
+        ['Appointment', time.textContent],
+        ['Services', serviceLines(booking)],
+        ['Total', money(booking.total_price)],
+        ['Payment', payment.textContent]
+      ].forEach(function (pair) {
+        var detail = document.createElement('div');
+        var label = document.createElement('dt');
+        label.textContent = pair[0];
+        var value = document.createElement('dd');
+        value.textContent = pair[1];
+        detail.appendChild(label);
+        detail.appendChild(value);
+        details.appendChild(detail);
+      });
+      card.appendChild(heading);
+      card.appendChild(details);
+      card.appendChild(actions.cloneNode(true));
+      // Re-create mobile action handlers because cloned nodes do not keep listeners.
+      var mobileActions = card.querySelectorAll('button');
+      mobileActions.forEach(function (button) {
+        button.addEventListener('click', function () {
+          act(booking.id, button.textContent === 'Mark completed' ? 'complete' : 'cancel');
+        });
+      });
+      cards.appendChild(card);
     });
   }
 
   function act(id, action) {
+    if (action === 'cancel' && !window.confirm(
+      'Cancel this booking? Its slot will be released. Any payment refund must be handled separately in HitPay.'
+    )) return;
+
     var msg = $('#bookings-msg');
     msg.textContent = 'Working…';
     getSession().then(function (session) {
@@ -235,7 +337,7 @@
   // ---- TAB 2: revenue -------------------------------------------------------
 
   function loadRevenue() {
-    var start = $('#revenue-start').value;
+    var start = todayKey();
     var msg = $('#revenue-msg');
     var request = ++revenueRequest;
     msg.textContent = '';
@@ -251,76 +353,61 @@
           $('#stat-count').textContent = data.bookingsCount;
           $('#stat-value').textContent = money(data.servicesValue);
           $('#stat-completed').textContent = data.completedCount;
-          renderGraph(data.graph || []);
-          renderBreakdown(data.statusCounts || {});
+          $('#stat-cancelled').textContent = data.cancelledCount;
+          renderBookingTrend(data.bookingTrend || []);
         });
     }).catch(function () {
       if (request === revenueRequest) msg.textContent = 'Could not load revenue. Please try again.';
     });
   }
 
-  function renderGraph(buckets) {
-    var bars = $('#revenue-bars');
-    bars.innerHTML = '';
-    if (buckets.length === 0) {
+  function renderBookingTrend(days) {
+    var chart = $('#booking-chart');
+    var scroller = $('#booking-chart-scroll');
+    chart.innerHTML = '';
+    if (days.length === 0) {
       var empty = document.createElement('p');
       empty.className = 'admin-empty';
-      empty.textContent = 'No earnings in this period yet.';
-      bars.appendChild(empty);
+      empty.textContent = 'No booking activity to display.';
+      chart.appendChild(empty);
       return;
     }
-    var max = 0;
-    buckets.forEach(function (b) { max = Math.max(max, Number(b.value) || 0); });
-    if (max === 0) max = 1;
-    buckets.forEach(function (b) {
+    var max = days.reduce(function (highest, day) {
+      return Math.max(highest, Number(day.total) || 0);
+    }, 0) || 1;
+    days.forEach(function (day) {
       var col = document.createElement('div');
-      col.className = 'admin-bar-col';
-      var bar = document.createElement('div');
-      bar.className = 'admin-bar';
-      bar.style.height = Math.max(3, Math.round(((Number(b.value) || 0) / max) * 150)) + 'px';
-      bar.title = b.label + ': ' + money(b.value);
+      col.className = 'admin-day-column';
+      col.setAttribute('role', 'img');
+      col.setAttribute('aria-label',
+        day.date + ': ' + day.total + ' bookings, ' + day.completed +
+        ' completed, ' + day.cancelled + ' cancelled, ' + day.other + ' other');
+      col.title = day.date + ': ' + day.total + ' bookings · ' + day.completed +
+        ' completed · ' + day.cancelled + ' cancelled · ' + day.other + ' other';
+      var total = document.createElement('span');
+      total.className = 'admin-day-total';
+      total.textContent = String(day.total);
+      var stack = document.createElement('span');
+      stack.className = 'admin-day-stack';
+      [
+        ['completed', day.completed],
+        ['cancelled', day.cancelled],
+        ['other', day.other]
+      ].forEach(function (entry) {
+        var segment = document.createElement('span');
+        segment.className = 'admin-day-segment is-' + entry[0];
+        segment.style.height = ((Number(entry[1]) || 0) / max * 100) + '%';
+        stack.appendChild(segment);
+      });
       var label = document.createElement('span');
-      label.className = 'admin-bar-label';
-      label.textContent = b.label;
-      col.appendChild(bar);
+      label.className = 'admin-day-label';
+      label.textContent = day.date.slice(5);
+      col.appendChild(total);
+      col.appendChild(stack);
       col.appendChild(label);
-      bars.appendChild(col);
+      chart.appendChild(col);
     });
-  }
-
-  function renderBreakdown(counts) {
-    var container = $('#status-breakdown');
-    container.innerHTML = '';
-    var labels = ['paid', 'pending', 'completed', 'failed', 'cancelled'];
-    var total = labels.reduce(function (sum, status) {
-      return sum + (Number(counts[status]) || 0);
-    }, 0);
-    if (!total) {
-      var empty = document.createElement('p');
-      empty.className = 'admin-empty';
-      empty.textContent = 'No bookings in this period.';
-      container.appendChild(empty);
-      return;
-    }
-    labels.forEach(function (status) {
-      var count = Number(counts[status]) || 0;
-      var row = document.createElement('div');
-      row.className = 'status-breakdown-row';
-      var label = document.createElement('span');
-      label.textContent = status;
-      var track = document.createElement('span');
-      track.className = 'status-breakdown-track';
-      var fill = document.createElement('span');
-      fill.className = 'status-breakdown-fill is-' + status;
-      fill.style.width = (count / total * 100) + '%';
-      track.appendChild(fill);
-      var value = document.createElement('strong');
-      value.textContent = count + ' · ' + Math.round(count / total * 100) + '%';
-      row.appendChild(label);
-      row.appendChild(track);
-      row.appendChild(value);
-      container.appendChild(row);
-    });
+    scroller.scrollLeft = scroller.scrollWidth;
   }
 
   // ---- Login / logout ------------------------------------------------------
@@ -329,11 +416,15 @@
     var msg = $('#login-msg');
     var email = $('#admin-email').value.trim();
     var password = $('#admin-password').value;
+    var submit = $('#login-submit');
     if (!email || !password) {
       msg.textContent = 'Enter your email and password.';
       return;
     }
-    msg.textContent = 'Logging in…';
+    msg.textContent = '';
+    submit.disabled = true;
+    submit.textContent = 'Signing in…';
+    submit.setAttribute('aria-busy', 'true');
     supabaseClient.auth.signInWithPassword({ email: email, password: password })
       .then(function (result) {
         if (result.error) {
@@ -342,7 +433,12 @@
         }
         showApp(email);
       })
-      .catch(function () { msg.textContent = 'Login failed. Please try again.'; });
+      .catch(function () { msg.textContent = 'Login failed. Please try again.'; })
+      .finally(function () {
+        submit.disabled = false;
+        submit.textContent = 'Log in';
+        submit.removeAttribute('aria-busy');
+      });
   }
 
   function logout() {
@@ -366,6 +462,14 @@
     $('#login-form').addEventListener('submit', function (event) {
       event.preventDefault();
       login();
+    });
+    $('#password-toggle').addEventListener('click', function () {
+      var password = $('#admin-password');
+      var visible = password.type === 'password';
+      password.type = visible ? 'text' : 'password';
+      this.textContent = visible ? 'Hide' : 'Show';
+      this.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
+      this.setAttribute('aria-pressed', String(visible));
     });
     $('#admin-logout').addEventListener('click', logout);
 
@@ -391,6 +495,27 @@
       });
     });
 
+    document.querySelectorAll('[data-period]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('[data-period]').forEach(function (b) {
+          var active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', String(active));
+        });
+        currentBookingPeriod = btn.dataset.period;
+        loadBookings();
+      });
+    });
+    $('#admin-date').addEventListener('change', function () {
+      if (!this.value) return;
+      currentBookingPeriod = 'custom';
+      document.querySelectorAll('[data-period]').forEach(function (button) {
+        button.classList.remove('active');
+        button.setAttribute('aria-pressed', 'false');
+      });
+      loadBookings();
+    });
+
     document.querySelectorAll('[data-scope]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         document.querySelectorAll('[data-scope]').forEach(function (b) {
@@ -399,13 +524,9 @@
           b.setAttribute('aria-pressed', String(active));
         });
         currentScope = btn.dataset.scope;
-        if (currentScope === 'day') $('#revenue-start').value = todayKey();
         loadRevenue();
       });
     });
-
-    $('#admin-date').addEventListener('change', loadBookings);
-    $('#revenue-start').addEventListener('change', loadRevenue);
   }
 
   if (document.readyState === 'loading') {

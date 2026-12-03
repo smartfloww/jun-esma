@@ -17,6 +17,16 @@ if (menuToggle instanceof HTMLButtonElement && navLinks instanceof HTMLElement) 
     menuToggle.setAttribute("aria-expanded", String(!isOpen));
     menuToggle.setAttribute("aria-label", isOpen ? "Open navigation" : "Close navigation");
     navLinks.classList.toggle("is-open", !isOpen);
+    if (!isOpen) {
+      requestAnimationFrame(() => {
+        if (navLinks.getBoundingClientRect().bottom > window.innerHeight) {
+          navLinks.lastElementChild?.scrollIntoView({
+            block: "nearest",
+            behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+          });
+        }
+      });
+    }
   });
 
   navLinks.querySelectorAll("a").forEach((link) => link.addEventListener("click", closeMenu));

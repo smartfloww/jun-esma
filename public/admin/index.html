@@ -19,22 +19,32 @@
   <main id="main">
     <div class="admin-wrap">
       <!-- LOGIN: shown when logged out -->
-      <section id="login-view" hidden>
-        <div class="admin-hero">
-          <p class="eyebrow">Private · Owner page</p>
-          <h1>Salon <span>admin.</span></h1>
-          <p>Log in with your admin email and password. Admin users are created in the Supabase dashboard.</p>
+      <section id="login-view" class="admin-login-page" hidden>
+        <div class="admin-login-brand" aria-label="Jun Esma Salon">
+          <img src="/imgs/optimized/brand-emblem.webp" alt="" width="58" height="58">
+          <span><strong>JUN ESMA</strong><small>SALON · CEBU</small></span>
         </div>
-        <form class="admin-login booking-form" id="login-form" novalidate>
-          <label class="field-label" for="admin-email">Email
-            <input id="admin-email" type="email" autocomplete="username" required placeholder="admin@junesmasalon.com">
-          </label>
-          <label class="field-label" for="admin-password">Password
-            <input id="admin-password" type="password" autocomplete="current-password" required placeholder="Your password">
-          </label>
-          <p class="admin-msg" id="login-msg" role="status" aria-live="polite"></p>
-          <button class="button button-ink" type="submit" style="width:100%">Log in</button>
-        </form>
+        <div class="admin-login-panel">
+          <div class="admin-login-intro">
+            <p class="eyebrow">Private · Owner access</p>
+            <h1>Welcome back<span>.</span></h1>
+            <p>Sign in to manage your salon appointments.</p>
+          </div>
+          <form class="admin-login booking-form" id="login-form" novalidate>
+            <label class="field-label" for="admin-email">Email address
+              <input id="admin-email" type="email" autocomplete="username" required placeholder="you@example.com">
+            </label>
+            <label class="field-label" for="admin-password">Password
+              <span class="admin-password-wrap">
+                <input id="admin-password" type="password" autocomplete="current-password" required placeholder="Enter your password">
+                <button class="admin-password-toggle" type="button" id="password-toggle" aria-label="Show password" aria-pressed="false">Show</button>
+              </span>
+            </label>
+            <p class="admin-msg" id="login-msg" role="alert" aria-live="assertive"></p>
+            <button class="button button-ink admin-login-submit" type="submit" id="login-submit">Log in</button>
+          </form>
+        </div>
+        <p class="admin-login-footnote">JUN ESMA SALON <span aria-hidden="true">·</span> SALON WORKSPACE</p>
       </section>
 
       <!-- LOGGED IN -->
@@ -75,18 +85,36 @@
                   <h2 id="bookings-title">Bookings</h2>
                 </div>
               </div>
-              <div class="admin-subtabs" aria-label="Filter bookings by status">
-                <button class="filter-button active" type="button" data-status="paid" aria-pressed="true">Paid</button>
-                <button class="filter-button" type="button" data-status="pending" aria-pressed="false">Pending</button>
-                <button class="filter-button" type="button" data-status="completed" aria-pressed="false">Completed</button>
+              <div class="admin-periods" role="group" aria-label="Filter bookings by date period">
+                <button class="admin-period-button active" type="button" data-period="day" aria-pressed="true">Today</button>
+                <button class="admin-period-button" type="button" data-period="week" aria-pressed="false">This Week</button>
+                <button class="admin-period-button" type="button" data-period="month" aria-pressed="false">This Month</button>
               </div>
-              <div class="admin-toolbar">
-                <label for="admin-date">Appointment date</label>
+              <div class="admin-custom-date" id="custom-date-panel">
+                <label for="admin-date">Or choose one appointment date</label>
                 <input type="date" id="admin-date">
+              </div>
+              <div class="admin-status-tabs" role="group" aria-label="Filter bookings by status">
+                <button class="admin-status-tab active" type="button" data-status="paid" aria-pressed="true">Paid <span id="paid-count">—</span></button>
+                <button class="admin-status-tab" type="button" data-status="pending" aria-pressed="false">Pending <span id="pending-count">—</span></button>
+                <button class="admin-status-tab" type="button" data-status="completed" aria-pressed="false">Completed <span id="completed-count">—</span></button>
+              </div>
+              <div class="admin-bookings-summary">
+                <h3 id="bookings-period-title">Today's paid bookings</h3>
                 <span class="admin-count" id="bookings-count"></span>
               </div>
               <p class="admin-msg" id="bookings-msg" role="status" aria-live="polite"></p>
-              <div class="admin-list" id="bookings-list"></div>
+              <div class="admin-list" id="bookings-list">
+                <div class="admin-table-wrap">
+                  <table class="admin-bookings-table">
+                    <thead>
+                      <tr><th scope="col">Customer</th><th scope="col">Appointment</th><th scope="col">Services</th><th scope="col">Total</th><th scope="col">Status</th><th scope="col">Actions</th></tr>
+                    </thead>
+                    <tbody id="bookings-table-body"></tbody>
+                  </table>
+                </div>
+                <div class="admin-booking-cards" id="bookings-cards"></div>
+              </div>
             </section>
 
             <!-- REVENUE -->
@@ -102,23 +130,24 @@
                 <button class="filter-button" type="button" data-scope="week" aria-pressed="false">This Week</button>
                 <button class="filter-button" type="button" data-scope="month" aria-pressed="false">This Month</button>
               </div>
-              <div class="admin-toolbar">
-                <label for="revenue-start">Choose a date in the period</label>
-                <input type="date" id="revenue-start">
-              </div>
               <div class="admin-stats">
-                <article class="admin-stat admin-stat-feature"><span>Full-Service Revenue</span><strong id="stat-value">—</strong><small>Paid and completed services</small></article>
+                <article class="admin-stat admin-stat-feature"><span>Service Revenue</span><strong id="stat-value">—</strong><small>Paid and completed appointments</small></article>
                 <article class="admin-stat"><span>Bookings</span><strong id="stat-count">—</strong><small>All statuses in this period</small></article>
                 <article class="admin-stat"><span>Completed</span><strong id="stat-completed">—</strong><small>Appointments completed</small></article>
+                <article class="admin-stat"><span>Cancelled</span><strong id="stat-cancelled">—</strong><small>Appointments cancelled</small></article>
               </div>
               <p class="admin-msg" id="revenue-msg" role="status" aria-live="polite"></p>
               <div class="admin-graph">
-                <p class="admin-graph-title">Revenue trend · paid and completed services</p>
-                <div class="admin-bars" id="revenue-bars"></div>
-              </div>
-              <div class="admin-graph admin-breakdown">
-                <p class="admin-graph-title">Booking status breakdown</p>
-                <div id="status-breakdown"></div>
+                <p class="admin-graph-title">Booking activity · last 30 days</p>
+                <div class="admin-chart-legend" aria-label="Chart legend">
+                  <span><i class="is-completed" aria-hidden="true"></i>Completed</span>
+                  <span><i class="is-cancelled" aria-hidden="true"></i>Cancelled</span>
+                  <span><i class="is-other" aria-hidden="true"></i>Other bookings</span>
+                </div>
+                <p class="admin-chart-hint">Scroll to browse dates · latest day is at the right</p>
+                <div class="admin-chart-scroll" id="booking-chart-scroll" tabindex="0" role="region" aria-label="Scrollable daily booking activity for the last 30 days">
+                  <div class="admin-booking-chart" id="booking-chart"></div>
+                </div>
               </div>
             </section>
           </div>

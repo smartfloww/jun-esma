@@ -10,6 +10,7 @@ const express = require('express');
 const supabase = require('./supabase');
 const env = require('./env');
 const config = require('./config');
+const availability = require('./availability');
 
 const router = express.Router();
 
@@ -36,41 +37,59 @@ function requireAdmin(handler) {
 
 // ---- Bookings tab -------------------------------------------------------
 
-// GET /api/admin/bookings?status=pending|paid|completed&date=YYYY-MM-DD
-// Shows bookings of one status, with a date filter, plus the count of
-// bookings on that date (all active statuses counted).
+// GET /api/admin/bookings?status=pending|paid|completed&start=YYYY-MM-DD&end=YYYY-MM-DD
+// The date range uses appointment_date keys in the salon's local calendar.
 router.get('/api/admin/bookings', requireAdmin(async (req, res) => {
   try {
     const status = String(req.query.status || 'pending');
     if (!['pending', 'paid', 'completed'].includes(status)) {
       return res.status(400).json({ error: 'invalid status view' });
     }
-    const date = String(req.query.date || '');
+    const legacyDate = String(req.query.date || '');
+    const start = String(req.query.start || legacyDate);
+    let end = String(req.query.end || '');
+    const isDateKey = (value) => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+      const [year, month, day] = value.split('-').map(Number);
+      const parsed = new Date(Date.UTC(year, month - 1, day));
+      return parsed.getUTCFullYear() === year &&
+        parsed.getUTCMonth() === month - 1 &&
+        parsed.getUTCDate() === day;
+    };
+    if (legacyDate && !req.query.end && isDateKey(legacyDate)) {
+      const [year, month, day] = legacyDate.split('-').map(Number);
+      const nextDay = new Date(Date.UTC(year, month - 1, day + 1));
+      end = nextDay.getUTCFullYear() + '-' +
+        String(nextDay.getUTCMonth() + 1).padStart(2, '0') + '-' +
+        String(nextDay.getUTCDate()).padStart(2, '0');
+    }
+    if ((req.query.start || req.query.end || legacyDate) &&
+        (!isDateKey(start) || !isDateKey(end) || end <= start)) {
+      return res.status(400).json({ error: 'invalid date range' });
+    }
 
     let query = supabase
       .from('bookings')
-      .select('*')
-      .eq('status', status);
-    if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-      query = query.eq('appointment_date', date);
+      .select('id, name, appointment_date, start_time, services, total_price, status')
+      .in('status', ['pending', 'paid', 'completed']);
+    if (start && end) {
+      query = query.gte('appointment_date', start).lt('appointment_date', end);
     }
     const { data, error } = await query.order('appointment_date', { ascending: true })
       .order('start_time', { ascending: true });
     if (error) throw error;
 
-    // Count of bookings for the chosen date, all counting statuses.
-    let dayCount = null;
-    if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-      const { count, error: countError } = await supabase
-        .from('bookings')
-        .select('id', { count: 'exact', head: true })
-        .eq('appointment_date', date)
-        .in('status', ['pending', 'paid', 'completed']);
-      if (countError) throw countError;
-      dayCount = count;
+    const statusCounts = { paid: 0, pending: 0, completed: 0 };
+    if (start && end) {
+      for (const booking of data || []) statusCounts[booking.status] += 1;
     }
+    const bookings = (data || []).filter((booking) => booking.status === status);
 
-    res.json({ bookings: data || [], dayCount });
+    const dayCount = start && end &&
+      new Date(end + 'T00:00:00Z').getTime() - new Date(start + 'T00:00:00Z').getTime() === 86400000
+      ? Object.values(statusCounts).reduce((sum, count) => sum + count, 0)
+      : null;
+    res.json({ bookings, dayCount, statusCounts });
   } catch (err) {
     console.error('admin bookings error:', err.message);
     res.status(500).json({ error: 'Could not load bookings.' });
@@ -157,25 +176,42 @@ router.get('/api/admin/revenue', requireAdmin(async (req, res) => {
       String(d.getUTCDate()).padStart(2, '0');
     const periodStartKey = fmt(periodStart);
     const end = fmt(endDay); // exclusive upper bound
+    const today = availability.nowInManila().date;
+    const todayParts = today.split('-').map(Number);
+    const chartEnd = new Date(Date.UTC(todayParts[0], todayParts[1] - 1, todayParts[2] + 1));
+    const chartStart = new Date(chartEnd.getTime() - 30 * 86400000);
+    const chartStartKey = fmt(chartStart);
+    const chartEndKey = fmt(chartEnd);
+    const [periodResult, chartResult] = await Promise.all([
+      supabase
+        .from('bookings')
+        .select('id, appointment_date, status, total_price, deposit_amount, platform_fee')
+        .gte('appointment_date', periodStartKey)
+        .lt('appointment_date', end)
+        .in('status', ['pending', 'paid', 'completed', 'failed', 'cancelled']),
+      supabase
+        .from('bookings')
+        .select('appointment_date, status')
+        .gte('appointment_date', chartStartKey)
+        .lt('appointment_date', chartEndKey)
+        .in('status', ['pending', 'paid', 'completed', 'failed', 'cancelled'])
+    ]);
+    if (periodResult.error) throw periodResult.error;
+    if (chartResult.error) throw chartResult.error;
 
-    const { data, error } = await supabase
-      .from('bookings')
-      .select('id, appointment_date, status, total_price, deposit_amount, platform_fee')
-      .gte('appointment_date', periodStartKey)
-      .lt('appointment_date', end)
-      .in('status', ['pending', 'paid', 'completed', 'failed', 'cancelled']);
-    if (error) throw error;
-
-    const rows = data || [];
+    const rows = periodResult.data || [];
+    const allRows = chartResult.data || [];
     const revenueRows = rows.filter((row) => row.status === 'paid' || row.status === 'completed');
     let onlineCollected = 0;
     let servicesValue = 0;
     let remainingAtSalon = 0;
     let completedCount = 0;
+    let cancelledCount = 0;
     const statusCounts = { pending: 0, paid: 0, completed: 0, failed: 0, cancelled: 0 };
     for (const row of rows) {
       statusCounts[row.status] += 1;
       if (row.status === 'completed') completedCount += 1;
+      if (row.status === 'cancelled') cancelledCount += 1;
     }
     for (const row of revenueRows) {
       const totalPrice = Number(row.total_price) || 0;
@@ -185,17 +221,24 @@ router.get('/api/admin/revenue', requireAdmin(async (req, res) => {
       remainingAtSalon += totalPrice - deposit;
     }
 
-    const dailyTotals = new Map();
-    for (const row of revenueRows) {
-      dailyTotals.set(
-        row.appointment_date,
-        (dailyTotals.get(row.appointment_date) || 0) + (Number(row.total_price) || 0)
-      );
+    const dailyBookings = new Map();
+    for (const row of allRows) {
+      let day = dailyBookings.get(row.appointment_date);
+      if (!day) {
+        day = { date: row.appointment_date, total: 0, completed: 0, cancelled: 0, other: 0 };
+        dailyBookings.set(row.appointment_date, day);
+      }
+      day.total += 1;
+      if (row.status === 'completed') day.completed += 1;
+      else if (row.status === 'cancelled') day.cancelled += 1;
+      else day.other += 1;
     }
-    const buckets = [];
-    for (let cursor = periodStart.getTime(); cursor < endDay.getTime(); cursor += 86400000) {
+    const bookingTrend = [];
+    for (let cursor = chartStart.getTime(); cursor < chartEnd.getTime(); cursor += 86400000) {
       const key = fmt(new Date(cursor));
-      buckets.push({ label: key, value: dailyTotals.get(key) || 0 });
+      bookingTrend.push(dailyBookings.get(key) || {
+        date: key, total: 0, completed: 0, cancelled: 0, other: 0
+      });
     }
 
     res.json({
@@ -204,11 +247,12 @@ router.get('/api/admin/revenue', requireAdmin(async (req, res) => {
       end,
       bookingsCount: rows.length,
       completedCount,
+      cancelledCount,
       statusCounts,
       onlineCollected,
       servicesValue,
       remainingAtSalon,
-      graph: buckets
+      bookingTrend
     });
   } catch (err) {
     console.error('admin revenue error:', err.message);
