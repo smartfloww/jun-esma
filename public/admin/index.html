@@ -15,15 +15,6 @@
 </head>
 <body class="visit-page">
   <a class="skip-link" href="#main">Skip to content</a>
-  <div class="topline"><span>Banilad, Cebu City</span><span>Salon admin</span></div>
-  <header class="site-header">
-    <div class="header-inner">
-      <a class="brand-lockup" href="/" aria-label="Jun Esma Salon home"><img src="/imgs/optimized/brand-emblem.webp" alt="" width="42" height="42"><span><strong>JUN ESMA</strong><small>SALON · CEBU</small></span></a>
-      <nav class="nav-links" aria-label="Primary navigation">
-        <a href="/">Back to website <span aria-hidden="true">↗</span></a>
-      </nav>
-    </div>
-  </header>
 
   <main id="main">
     <div class="admin-wrap">
@@ -48,55 +39,131 @@
 
       <!-- LOGGED IN -->
       <section id="app-view" hidden>
-        <div class="admin-hero">
-          <p class="eyebrow">Bookings &amp; revenue</p>
-          <h1>Salon <span>admin.</span></h1>
-          <p id="admin-greeting"></p>
-        </div>
+        <div class="admin-shell">
+          <aside class="admin-sidebar" aria-label="Admin sidebar">
+            <a class="brand-lockup admin-brand" href="/" aria-label="Jun Esma Salon home">
+              <img src="/imgs/optimized/brand-emblem.webp" alt="" width="42" height="42">
+              <span><strong>JUN ESMA</strong><small>SALON · CEBU</small></span>
+            </a>
+            <p class="admin-workspace-label">Salon workspace</p>
+            <nav class="admin-nav" aria-label="Admin navigation">
+              <a class="admin-nav-link is-active" href="/admin" id="tab-dashboard" aria-current="page">
+                <span class="admin-nav-icon" aria-hidden="true">⌂</span>Overview
+              </a>
+              <a class="admin-nav-link" href="/admin/bookings" id="tab-bookings">
+                <span class="admin-nav-icon" aria-hidden="true">▤</span>Bookings
+              </a>
+              <a class="admin-nav-link" href="/admin/revenue" id="tab-revenue">
+                <span class="admin-nav-icon" aria-hidden="true">↗</span>Revenue
+              </a>
+            </nav>
+            <a class="admin-sidebar-site-link" href="/">View salon website <span aria-hidden="true">↗</span></a>
+          </aside>
 
-        <div class="admin-tabs" role="tablist" aria-label="Admin sections">
-          <button class="filter-button active" type="button" id="tab-bookings" aria-pressed="true">Bookings</button>
-          <button class="filter-button" type="button" id="tab-revenue" aria-pressed="false">Revenue</button>
-          <button class="filter-button" type="button" id="admin-logout" aria-pressed="false">Log out</button>
-        </div>
+          <div class="admin-content">
+            <header class="admin-page-header">
+              <div>
+                <p class="eyebrow">Admin workspace</p>
+                <h1 id="admin-page-title">Overview</h1>
+                <p id="admin-greeting">Bookings and revenue at a glance.</p>
+              </div>
+              <button class="admin-logout" type="button" id="admin-logout">Log out</button>
+            </header>
 
-        <!-- TAB 1: BOOKINGS -->
-        <div id="view-bookings">
-          <div class="admin-subtabs">
-            <button class="filter-button active" type="button" data-status="pending" aria-pressed="true">Pending</button>
-            <button class="filter-button" type="button" data-status="paid" aria-pressed="false">Paid</button>
-            <button class="filter-button" type="button" data-status="completed" aria-pressed="false">Completed</button>
-          </div>
-          <div class="admin-toolbar">
-            <label for="admin-date">Date</label>
-            <input type="date" id="admin-date">
-            <span class="admin-count" id="bookings-count"></span>
-          </div>
-          <p class="admin-msg" id="bookings-msg" role="status" aria-live="polite"></p>
-          <div class="admin-list" id="bookings-list"></div>
-        </div>
+            <!-- OVERVIEW -->
+            <section id="view-dashboard" class="admin-view" aria-labelledby="admin-page-title">
+              <div class="admin-section-heading">
+                <div>
+                  <p class="eyebrow">Today at Jun Esma</p>
+                  <h2>Your salon, at a glance.</h2>
+                </div>
+                <a class="admin-text-link" href="/admin/bookings">View bookings <span aria-hidden="true">↗</span></a>
+              </div>
+              <div class="admin-stats admin-dashboard-stats">
+                <article class="admin-stat admin-stat-feature">
+                  <span>Total bookings today</span>
+                  <strong id="dashboard-bookings-today">—</strong>
+                  <small>Across all booking statuses</small>
+                </article>
+                <article class="admin-stat">
+                  <span>Revenue today</span>
+                  <strong id="dashboard-revenue-today">—</strong>
+                  <small>Paid and completed services</small>
+                </article>
+              </div>
+              <div class="admin-dashboard-links">
+                <a class="admin-shortcut" href="/admin/bookings">
+                  <span class="admin-shortcut-icon" aria-hidden="true">▤</span>
+                  <span><strong>Manage bookings</strong><small>Review appointments and their status</small></span>
+                  <span aria-hidden="true">↗</span>
+                </a>
+                <a class="admin-shortcut" href="/admin/revenue">
+                  <span class="admin-shortcut-icon" aria-hidden="true">↗</span>
+                  <span><strong>Explore revenue</strong><small>See collected and service totals</small></span>
+                  <span aria-hidden="true">↗</span>
+                </a>
+              </div>
+            </section>
 
-        <!-- TAB 2: REVENUE -->
-        <div id="view-revenue" hidden>
-          <div class="admin-subtabs">
-            <button class="filter-button active" type="button" data-scope="day" aria-pressed="true">By day</button>
-            <button class="filter-button" type="button" data-scope="week" aria-pressed="false">By week</button>
-            <button class="filter-button" type="button" data-scope="month" aria-pressed="false">By month</button>
+            <!-- BOOKINGS -->
+            <section id="view-bookings" class="admin-view" aria-labelledby="bookings-title" hidden>
+              <div class="admin-section-heading">
+                <div>
+                  <p class="eyebrow">Appointments</p>
+                  <h2 id="bookings-title">Bookings</h2>
+                </div>
+              </div>
+              <div class="admin-subtabs" aria-label="Filter bookings by status">
+                <button class="filter-button active" type="button" data-status="pending" aria-pressed="true">Pending</button>
+                <button class="filter-button" type="button" data-status="paid" aria-pressed="false">Paid</button>
+                <button class="filter-button" type="button" data-status="completed" aria-pressed="false">Completed</button>
+                <button class="filter-button" type="button" data-status="failed" aria-pressed="false">Failed</button>
+                <button class="filter-button" type="button" data-status="cancelled" aria-pressed="false">Cancelled</button>
+              </div>
+              <div class="admin-toolbar">
+                <label for="admin-date">Appointment date</label>
+                <input type="date" id="admin-date">
+                <span class="admin-count" id="bookings-count"></span>
+              </div>
+              <p class="admin-msg" id="bookings-msg" role="status" aria-live="polite"></p>
+              <div class="admin-list" id="bookings-list"></div>
+            </section>
+
+            <!-- REVENUE -->
+            <section id="view-revenue" class="admin-view" aria-labelledby="revenue-title" hidden>
+              <div class="admin-section-heading">
+                <div>
+                  <p class="eyebrow">Financial overview</p>
+                  <h2 id="revenue-title">Revenue</h2>
+                </div>
+              </div>
+              <div class="admin-subtabs" aria-label="Choose revenue period">
+                <button class="filter-button active" type="button" data-scope="day" aria-pressed="true">By day</button>
+                <button class="filter-button" type="button" data-scope="week" aria-pressed="false">By week</button>
+                <button class="filter-button" type="button" data-scope="month" aria-pressed="false">By month</button>
+              </div>
+              <div class="admin-toolbar">
+                <label for="revenue-start">Period start date</label>
+                <input type="date" id="revenue-start">
+              </div>
+              <div class="admin-stats">
+                <article class="admin-stat"><span>Bookings</span><strong id="stat-count">—</strong></article>
+                <article class="admin-stat"><span>Online collected</span><strong id="stat-online">—</strong></article>
+                <article class="admin-stat"><span>Services value</span><strong id="stat-value">—</strong></article>
+                <article class="admin-stat"><span>Remaining at salon</span><strong id="stat-remaining">—</strong></article>
+              </div>
+              <div class="admin-graph">
+                <p class="admin-graph-title">Earnings · paid and completed services</p>
+                <div class="admin-bars" id="revenue-bars"></div>
+              </div>
+            </section>
           </div>
-          <div class="admin-toolbar">
-            <label for="revenue-start">Start date</label>
-            <input type="date" id="revenue-start">
-          </div>
-          <div class="admin-stats">
-            <div class="admin-stat"><span>Bookings</span><strong id="stat-count">–</strong></div>
-            <div class="admin-stat"><span>Online collected</span><strong id="stat-online">–</strong></div>
-            <div class="admin-stat"><span>Services value</span><strong id="stat-value">–</strong></div>
-            <div class="admin-stat"><span>Left at salon</span><strong id="stat-remaining">–</strong></div>
-          </div>
-          <div class="admin-graph">
-            <p class="admin-graph-title">Earnings (paid + completed services value)</p>
-            <div class="admin-bars" id="revenue-bars"></div>
-          </div>
+
+          <nav class="admin-bottom-nav" aria-label="Admin navigation">
+            <a class="is-active" href="/admin" aria-current="page"><span aria-hidden="true">⌂</span>Overview</a>
+            <a href="/admin/bookings"><span aria-hidden="true">▤</span>Bookings</a>
+            <a href="/admin/revenue"><span aria-hidden="true">↗</span>Revenue</a>
+          </nav>
         </div>
       </section>
     </div>
