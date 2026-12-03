@@ -78,6 +78,25 @@ function manilaWeekday(date) {
   return names.indexOf(weekday);
 }
 
+function isValidDateKey(date) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) return false;
+  const [year, month, day] = date.split('-').map(Number);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return parsed.getUTCFullYear() === year &&
+    parsed.getUTCMonth() === month - 1 &&
+    parsed.getUTCDate() === day;
+}
+
+async function isDateBlocked(supabase, date) {
+  const { data, error } = await supabase
+    .from('blocked_dates')
+    .select('blocked_date')
+    .eq('blocked_date', date)
+    .maybeSingle();
+  if (error) throw error;
+  return Boolean(data);
+}
+
 // How many appointments does one booking add to a given block?
 // An interval [start, end) touches a block [b, b+30) when start < b+30
 // and end > b. Same 30-minute grid the salon already works with.
@@ -137,8 +156,11 @@ function dropExpiredPendings(bookings, nowDate, nowMinutes) {
 // this date? Applies every rule: hours, Monday, end by close, past
 // times, per-day count, per-block parallel limit.
 async function freeStartTimes(supabase, date, totalMinutes, now) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) {
+  if (!isValidDateKey(date)) {
     return { ok: false, reason: 'invalid date' };
+  }
+  if (await isDateBlocked(supabase, date)) {
+    return { ok: false, reason: 'blocked' };
   }
   if (manilaWeekday(date) === config.closedWeekday) {
     return { ok: false, reason: 'closed' }; // Monday closed
@@ -192,6 +214,8 @@ module.exports = {
   dayBlocks,
   nowInManila,
   manilaWeekday,
+  isValidDateKey,
+  isDateBlocked,
   freeStartTimes,
   canBook,
   ACTIVE_STATUSES

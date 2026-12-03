@@ -13,7 +13,9 @@
   var currentScope = 'day';
   var bookingRequest = 0;
   var revenueRequest = 0;
+  var blockedDatesRequest = 0;
   var bookingActionsInFlight = new Set();
+  var blockedDateActionsInFlight = new Set();
 
   function money(value) {
     return '₱' + Number(value || 0).toLocaleString('en-PH');
@@ -89,14 +91,19 @@
   }
 
   function showRoute(path, pushState) {
-    var route = path === '/admin/revenue' ? 'revenue' : 'bookings';
+    var route = path === '/admin/revenue'
+      ? 'revenue'
+      : path === '/admin/blocked-dates' ? 'blocked-dates' : 'bookings';
     var target = '/admin/' + route;
     if (pushState && window.location.pathname !== target) {
       window.history.pushState({}, '', target);
     }
     $('#view-bookings').hidden = route !== 'bookings';
     $('#view-revenue').hidden = route !== 'revenue';
-    $('#admin-page-title').textContent = route === 'bookings' ? 'Bookings' : 'Revenue';
+    $('#view-blocked-dates').hidden = route !== 'blocked-dates';
+    $('#admin-page-title').textContent = route === 'bookings'
+      ? 'Bookings'
+      : route === 'revenue' ? 'Revenue' : 'Blocked Dates';
     document.querySelectorAll('#tab-bookings, #mobile-tab-bookings').forEach(function (link) {
       link.classList.toggle('is-active', route === 'bookings');
       if (route === 'bookings') link.setAttribute('aria-current', 'page');
@@ -107,8 +114,14 @@
       if (route === 'revenue') link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
+    document.querySelectorAll('#tab-blocked-dates, #mobile-tab-blocked-dates').forEach(function (link) {
+      link.classList.toggle('is-active', route === 'blocked-dates');
+      if (route === 'blocked-dates') link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
     if (route === 'bookings') loadBookings();
-    else loadRevenue();
+    else if (route === 'revenue') loadRevenue();
+    else loadBlockedDates();
   }
 
   function showLogin() {
@@ -126,6 +139,147 @@
     return session
       ? { Authorization: 'Bearer ' + session.access_token }
       : {};
+  }
+
+  // ---- TAB 3: blocked dates -------------------------------------------------
+
+  function setBlockedDatesMessage(text, success) {
+    var msg = $('#blocked-dates-msg');
+    msg.textContent = text;
+    msg.classList.toggle('is-success', Boolean(success));
+  }
+
+  function formatBlockedDate(date) {
+    return new Intl.DateTimeFormat('en-PH', {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      timeZone: 'Asia/Manila'
+    }).format(new Date(date + 'T12:00:00+08:00'));
+  }
+
+  function loadBlockedDates(successMessage) {
+    var request = ++blockedDatesRequest;
+    var list = $('#blocked-dates-list');
+    list.setAttribute('aria-busy', 'true');
+    list.innerHTML = '';
+    setBlockedDatesMessage('Loading blocked dates…', false);
+    getSession().then(function (session) {
+      if (!session) return showLogin();
+      return fetch('/api/admin/blocked-dates', { headers: authHeaders(session) })
+        .then(function (res) {
+          return res.json().then(function (data) {
+            if (!res.ok) throw new Error(data.error || 'Could not load blocked dates.');
+            return data;
+          });
+        })
+        .then(function (data) {
+          if (request !== blockedDatesRequest) return;
+          renderBlockedDates(data.blockedDates || []);
+          list.setAttribute('aria-busy', 'false');
+          setBlockedDatesMessage(successMessage || '', Boolean(successMessage));
+        });
+    }).catch(function (error) {
+      if (request !== blockedDatesRequest) return;
+      list.setAttribute('aria-busy', 'false');
+      list.innerHTML = '';
+      setBlockedDatesMessage(error.message || 'Could not load blocked dates.', false);
+    });
+  }
+
+  function renderBlockedDates(blockedDates) {
+    var list = $('#blocked-dates-list');
+    list.innerHTML = '';
+    if (blockedDates.length === 0) {
+      var empty = document.createElement('p');
+      empty.className = 'admin-empty';
+      empty.textContent = 'No dates are currently blocked.';
+      list.appendChild(empty);
+      return;
+    }
+
+    blockedDates.forEach(function (blockedDate) {
+      var card = document.createElement('article');
+      card.className = 'admin-card blocked-date-card';
+      var details = document.createElement('div');
+      details.className = 'blocked-date-details';
+      var date = document.createElement('strong');
+      date.textContent = formatBlockedDate(blockedDate.blocked_date);
+      details.appendChild(date);
+      if (blockedDate.reason) {
+        var reason = document.createElement('p');
+        reason.textContent = blockedDate.reason;
+        details.appendChild(reason);
+      }
+      var remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'admin-btn is-quiet';
+      remove.textContent = 'Remove';
+      remove.disabled = blockedDateActionsInFlight.has(blockedDate.blocked_date);
+      remove.addEventListener('click', function () {
+        removeBlockedDate(blockedDate.blocked_date);
+      });
+      card.appendChild(details);
+      card.appendChild(remove);
+      list.appendChild(card);
+    });
+  }
+
+  function removeBlockedDate(date) {
+    if (blockedDateActionsInFlight.has(date) ||
+        !window.confirm('Remove the block for ' + formatBlockedDate(date) + '?')) return;
+    blockedDateActionsInFlight.add(date);
+    setBlockedDatesMessage('Removing blocked date…', false);
+    getSession().then(function (session) {
+      if (!session) throw new Error('Please log in again.');
+      return fetch('/api/admin/blocked-dates/' + encodeURIComponent(date), {
+        method: 'DELETE',
+        headers: authHeaders(session)
+      }).then(function (res) {
+        return res.json().then(function (data) {
+          if (!res.ok) throw new Error(data.error || 'Could not remove that blocked date.');
+          return data;
+        });
+      });
+    }).then(function () {
+      blockedDateActionsInFlight.delete(date);
+      loadBlockedDates('Blocked date removed. New bookings may be made if the date otherwise has availability.');
+    }).catch(function (error) {
+      blockedDateActionsInFlight.delete(date);
+      setBlockedDatesMessage(error.message || 'Could not reach the server.', false);
+    });
+  }
+
+  function addBlockedDate(event) {
+    event.preventDefault();
+    var form = $('#blocked-date-form');
+    var submit = $('#blocked-date-submit');
+    var date = $('#blocked-date-input').value;
+    var reason = $('#blocked-reason-input').value.trim();
+    submit.disabled = true;
+    setBlockedDatesMessage('Saving blocked date…', false);
+    getSession().then(function (session) {
+      if (!session) throw new Error('Please log in again.');
+      return fetch('/api/admin/blocked-dates', {
+        method: 'POST',
+        headers: Object.assign({ 'Content-Type': 'application/json' }, authHeaders(session)),
+        body: JSON.stringify({ blocked_date: date, reason: reason })
+      }).then(function (res) {
+        return res.json().then(function (data) {
+          if (!res.ok) throw new Error(data.error || 'Could not block that date.');
+          return data;
+        });
+      });
+    }).then(function () {
+      form.reset();
+      $('#blocked-date-input').min = todayKey();
+      loadBlockedDates('Date blocked. Existing appointments have not been changed.');
+    }).catch(function (error) {
+      setBlockedDatesMessage(error.message || 'Could not reach the server.', false);
+    }).finally(function () {
+      submit.disabled = false;
+    });
   }
 
   // ---- TAB 1: bookings -------------------------------------------------------
@@ -484,12 +638,17 @@
     });
     $('#admin-logout').addEventListener('click', logout);
 
-    document.querySelectorAll('#tab-bookings, #tab-revenue, #mobile-tab-bookings, #mobile-tab-revenue').forEach(function (link) {
+    document.querySelectorAll(
+      '#tab-bookings, #tab-revenue, #tab-blocked-dates, #mobile-tab-bookings, #mobile-tab-revenue, #mobile-tab-blocked-dates'
+    ).forEach(function (link) {
       link.addEventListener('click', function (event) {
         event.preventDefault();
         showRoute(link.getAttribute('href'), true);
       });
     });
+    $('#blocked-date-form').addEventListener('submit', addBlockedDate);
+    $('#blocked-date-input').min = todayKey();
+    $('#blocked-dates-refresh').addEventListener('click', loadBlockedDates);
     window.addEventListener('popstate', function () {
       if (!$('#app-view').hidden) showRoute(window.location.pathname, false);
     });

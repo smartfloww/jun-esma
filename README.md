@@ -5,7 +5,7 @@ The original static salon website (Home, Services, Our Work, Visit) plus:
 - an online **Book Now** flow (services → date & time → details & payment),
 - **HitPay** online payments (PHP 110 per booking: 100 deposit + 10 platform fee),
 - a **Supabase** database for bookings and payments,
-- a private **/admin** page for the owner (bookings + revenue).
+- a private **/admin** page for the owner (bookings, revenue + blocked dates).
 
 Node.js + Express only. No other backend framework.
 
@@ -21,7 +21,7 @@ The design, layout and styling of the existing pages are untouched.
   - `/book` — the three-step booking flow,
   - `/booking-confirmation` — the page HitPay returns the customer to,
   - `/admin` — redirects to the private Bookings page,
-  - `/admin/bookings` and `/admin/revenue` — the private owner workspace (not in any menu).
+  - `/admin/bookings`, `/admin/revenue`, and `/admin/blocked-dates` — the private owner workspace (not in any public menu).
 - **Bridal Make Over** and **Groom Make Over** keep their "Message for inquiry" Messenger buttons and are deliberately NOT part of the booking system.
 
 ## 2. Booking rules (all live on the server)
@@ -31,6 +31,7 @@ The design, layout and styling of the existing pages are untouched.
 - Start times every **30 minutes**, from **9:00** to **19:00**. Every appointment must **end by 19:00**.
 - Open **Tuesday to Sunday**; **Monday closed**; past dates and already-passed times cannot be picked. All times are Philippines time (UTC+8) — dates and times are stored and handled as plain strings, no timezone conversions anywhere.
 - Maximum **7 appointments overlapping** at the same time (checked over 30-minute blocks — a checking tool inside the server only) and maximum **20 appointments per day**.
+- Dates in the `blocked_dates` table are unavailable for new bookings. Blocking a date does not alter existing bookings or payments. Availability and booking requests both check the table; simultaneous admin blocking and booking is not serialized at the database level.
 - What counts toward capacity: pending (inside its hold), paid, completed. Failed and cancelled never count.
 - The server re-checks every rule at the Pay moment. If the slot was just taken, the customer sees "Sorry, this time was just booked. Please try another time." with a link back to pick another time. If HitPay payment creation fails, the held slot is released immediately.
 
@@ -57,6 +58,7 @@ Switch by changing environment variables only — nothing is hardcoded:
 
 1. **Supabase database**
    - Open your Supabase project → SQL Editor → paste the whole of `sql/migration.sql` → Run. It creates the two tables (`bookings`, `payments`) with Row Level Security enabled from the first line, the admin access policies and indexes. Anonymous visitors have no access; only the logged-in admin can read.
+   - The Blocked Dates feature also expects the `public.blocked_dates` table and policies created by the Phase 1 SQL. The existing migration file is not changed by the feature.
    - Create your admin login: Supabase dashboard → Authentication → Users → *Add user* → email + password. Any user created there can log in to `/admin`. There is no signup anywhere on the website.
 2. **HitPay**
    - In the HitPay dashboard get your API key (Developers → API Keys).
@@ -87,7 +89,7 @@ src/
   server.js        Express server: static site + routes + webhook + sweep
   config.js        ALL changeable numbers + final service list
   routes.js        booking API (services, availability, booking, status)
-  adminRoutes.js   admin API (bookings, revenue, actions)
+  adminRoutes.js   admin API (bookings, revenue, blocked dates, actions)
   webhook.js       HitPay webhook receiver with signature check
   availability.js  capacity rules (7 parallel, 20/day, blocks, hours)
   booking.js       cart validation, server-side totals

@@ -63,6 +63,9 @@
               <a class="admin-nav-link" href="/admin/revenue" id="tab-revenue">
                 <span class="admin-nav-icon" aria-hidden="true">↗</span>Revenue
               </a>
+              <a class="admin-nav-link" href="/admin/blocked-dates" id="tab-blocked-dates">
+                <span class="admin-nav-icon" aria-hidden="true">⊘</span>Blocked Dates
+              </a>
             </nav>
             <a class="admin-sidebar-site-link" href="/">View salon website <span aria-hidden="true">↗</span></a>
           </aside>
@@ -146,11 +149,38 @@
                 </div>
               </div>
             </section>
+
+            <!-- BLOCKED DATES -->
+            <section id="view-blocked-dates" class="admin-view" aria-labelledby="blocked-dates-title" hidden>
+              <div class="admin-section-heading">
+                <div>
+                  <p class="eyebrow">Availability</p>
+                  <h2 id="blocked-dates-title">Blocked Dates</h2>
+                </div>
+              </div>
+              <p class="admin-blocked-intro">Block a full calendar date to prevent new bookings. Existing appointments on that date will not be changed.</p>
+              <form class="admin-blocked-form" id="blocked-date-form">
+                <label class="field-label" for="blocked-date-input">Date
+                  <input id="blocked-date-input" name="blocked_date" type="date" required>
+                </label>
+                <label class="field-label" for="blocked-reason-input">Reason <span>(optional)</span>
+                  <input id="blocked-reason-input" name="reason" type="text" maxlength="200" placeholder="Holiday, salon closed, personal leave">
+                </label>
+                <button class="admin-btn" id="blocked-date-submit" type="submit">Block Date</button>
+              </form>
+              <p class="admin-msg" id="blocked-dates-msg" role="status" aria-live="polite"></p>
+              <div class="admin-blocked-list-heading">
+                <h3>Previously blocked dates</h3>
+                <button class="admin-btn is-quiet" id="blocked-dates-refresh" type="button">Refresh list</button>
+              </div>
+              <div class="admin-list" id="blocked-dates-list" aria-live="polite"></div>
+            </section>
           </div>
 
           <nav class="admin-bottom-nav" aria-label="Admin navigation">
             <a href="/admin/bookings" id="mobile-tab-bookings"><span aria-hidden="true">▤</span>Bookings</a>
             <a href="/admin/revenue" id="mobile-tab-revenue"><span aria-hidden="true">↗</span>Revenue</a>
+            <a href="/admin/blocked-dates" id="mobile-tab-blocked-dates"><span aria-hidden="true">⊘</span>Blocked Dates</a>
           </nav>
         </div>
       </section>

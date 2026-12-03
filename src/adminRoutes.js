@@ -10,6 +10,7 @@ const express = require('express');
 const supabase = require('./supabase');
 const env = require('./env');
 const config = require('./config');
+const availability = require('./availability');
 
 const router = express.Router();
 
@@ -33,6 +34,78 @@ function requireAdmin(handler) {
     return handler(req, res);
   };
 }
+
+// ---- Blocked dates ------------------------------------------------------
+
+router.get('/api/admin/blocked-dates', requireAdmin(async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('blocked_dates')
+      .select('blocked_date, reason, created_at, created_by')
+      .order('blocked_date', { ascending: true });
+    if (error) throw error;
+    res.json({ blockedDates: data || [] });
+  } catch (err) {
+    console.error('admin blocked dates error:', err.message);
+    res.status(500).json({ error: 'Could not load blocked dates.' });
+  }
+}));
+
+router.post('/api/admin/blocked-dates', requireAdmin(async (req, res) => {
+  try {
+    const { blocked_date: blockedDate, reason: submittedReason } = req.body || {};
+    if (!availability.isValidDateKey(blockedDate)) {
+      return res.status(400).json({ error: 'Choose a valid calendar date.' });
+    }
+    if (submittedReason != null && typeof submittedReason !== 'string') {
+      return res.status(400).json({ error: 'Reason must be text.' });
+    }
+    const reason = String(submittedReason || '').trim();
+    if (reason.length > 200) {
+      return res.status(400).json({ error: 'Reason must be 200 characters or fewer.' });
+    }
+    const { data, error } = await supabase
+      .from('blocked_dates')
+      .insert({
+        blocked_date: blockedDate,
+        reason: reason || null,
+        created_by: req.adminUser.id
+      })
+      .select('blocked_date, reason, created_at, created_by')
+      .single();
+    if (error) {
+      if (error.code === '23505') {
+        return res.status(409).json({ error: 'That date is already blocked.', reason: 'duplicate' });
+      }
+      throw error;
+    }
+    res.status(201).json({ blockedDate: data });
+  } catch (err) {
+    console.error('admin add blocked date error:', err.message);
+    res.status(500).json({ error: 'Could not block that date.' });
+  }
+}));
+
+router.delete('/api/admin/blocked-dates/:date', requireAdmin(async (req, res) => {
+  try {
+    const blockedDate = req.params.date;
+    if (!availability.isValidDateKey(blockedDate)) {
+      return res.status(400).json({ error: 'Choose a valid calendar date.' });
+    }
+    const { data, error } = await supabase
+      .from('blocked_dates')
+      .delete()
+      .eq('blocked_date', blockedDate)
+      .select('blocked_date')
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return res.status(404).json({ error: 'That blocked date was not found.' });
+    res.json({ blockedDate: data.blocked_date });
+  } catch (err) {
+    console.error('admin remove blocked date error:', err.message);
+    res.status(500).json({ error: 'Could not remove that blocked date.' });
+  }
+}));
 
 // ---- Bookings tab -------------------------------------------------------
 

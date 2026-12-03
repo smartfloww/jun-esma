@@ -418,6 +418,18 @@ span.cal-day { color: var(--stone); opacity: .38; cursor: not-allowed; }
 .admin-msg { min-height: 0; margin: 0; color: var(--terracotta); font-size: 11px; overflow-wrap: anywhere; }
 .admin-msg:empty { display: none; }
 .admin-msg:not(:empty) { margin: 10px 0 16px; padding: 10px 13px; border-left: 2px solid var(--terracotta); background: rgba(177, 74, 46, .08); }
+.admin-msg.is-success:not(:empty) { border-color: #718268; background: rgba(113, 130, 104, .1); color: #53644b; }
+.admin-blocked-intro { max-width: 620px; margin: -8px 0 24px; color: var(--stone); font-size: 12px; }
+.admin-blocked-form { display: grid; grid-template-columns: minmax(180px, .7fr) minmax(220px, 1.3fr) auto; align-items: end; gap: 14px; padding: 20px; border: 1px solid var(--line); background: rgba(255, 255, 255, .32); }
+.admin-blocked-form .field-label { margin: 0; }
+.admin-blocked-form .admin-btn { min-height: 48px; }
+.admin-blocked-list-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 30px 0 14px; }
+.admin-blocked-list-heading h3 { margin: 0; font-family: var(--serif); font-size: clamp(18px, 2vw, 22px); font-weight: 500; }
+.blocked-date-card { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.blocked-date-details { min-width: 0; }
+.blocked-date-details > strong { color: var(--ink); font-family: var(--serif); font-size: 18px; font-weight: 500; }
+.blocked-date-details p { margin: 4px 0 0; color: var(--stone); font-size: 11px; overflow-wrap: anywhere; }
+.blocked-date-card .admin-btn { flex: 0 0 auto; }
 .admin-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 24px; }
 .admin-stats:not(.admin-dashboard-stats) .admin-stat { padding: 16px; }
 .admin-stats:not(.admin-dashboard-stats) .admin-stat strong { font-size: 22px; overflow-wrap: anywhere; }
@@ -519,7 +531,7 @@ span.cal-day { color: var(--stone); opacity: .38; cursor: not-allowed; }
   .admin-rows div { display: grid; grid-template-columns: minmax(86px, .34fr) minmax(0, 1fr); gap: 10px; }
   .admin-rows div strong { text-align: left; }
   .admin-actions .admin-btn { flex: 1 1 auto; }
-  .admin-bottom-nav { position: fixed; z-index: 80; right: 0; bottom: 0; left: 0; display: grid; grid-template-columns: repeat(2, 1fr); padding: 7px max(10px, env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); border-top: 1px solid var(--line); background: rgba(246, 241, 231, .97); box-shadow: 0 -8px 24px rgba(28, 27, 25, .07); backdrop-filter: blur(14px); }
+  .admin-bottom-nav { position: fixed; z-index: 80; right: 0; bottom: 0; left: 0; display: grid; grid-template-columns: repeat(3, 1fr); padding: 7px max(10px, env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); border-top: 1px solid var(--line); background: rgba(246, 241, 231, .97); box-shadow: 0 -8px 24px rgba(28, 27, 25, .07); backdrop-filter: blur(14px); }
   .admin-bottom-nav a { display: grid; justify-items: center; gap: 2px; padding: 4px; color: var(--stone); font-size: 9px; }
   .admin-bottom-nav a > span { font-size: 17px; line-height: 1.1; }
   .admin-bottom-nav a.is-active { color: var(--terracotta); font-weight: 700; }
@@ -650,6 +662,11 @@ span.cal-day { color: var(--stone); opacity: .38; cursor: not-allowed; }
   .admin-status-tabs { gap: 2px; padding: 4px; }
   .admin-status-tab { flex-direction: column; gap: 4px; min-height: 58px; padding: 6px 3px; font-size: 9px; }
   .admin-bookings-summary { align-items: flex-start; flex-direction: column; gap: 5px; margin-top: 18px; }
+  .admin-blocked-form { grid-template-columns: 1fr; gap: 13px; padding: 16px; }
+  .admin-blocked-form .admin-btn { min-height: 46px; }
+  .admin-blocked-list-heading { align-items: flex-start; flex-direction: column; }
+  .blocked-date-card { align-items: stretch; flex-direction: column; }
+  .blocked-date-card .admin-btn { min-height: 44px; }
   .admin-table-wrap { display: none; }
   .admin-booking-cards { display: grid; gap: 11px; }
   .admin-booking-card .admin-btn { min-height: 44px; flex: 1 1 auto; }

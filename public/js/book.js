@@ -26,6 +26,8 @@
   var expandedCategory = null;
   var availabilityRequestId = 0;
   var availabilityLoading = false;
+  var blockedDates = {};
+  var blockedDatesLoaded = false;
   var submissionPending = false;
   var calendarMonth = null; // set in init after "today" is known
   var today = manilaToday();
@@ -388,8 +390,11 @@
 
     var isPast = key < dateKey(today);
     var isMonday = d.getDay() === CLOSED_WEEKDAY;
-    if (isPast || isMonday) {
-      el = convertToDisabled(el, isMonday ? 'Closed on Monday' : 'Past date');
+    if (!blockedDatesLoaded || isPast || isMonday || blockedDates[key]) {
+      var reason = !blockedDatesLoaded
+        ? 'Checking availability'
+        : blockedDates[key] ? 'Blocked date' : isMonday ? 'Closed on Monday' : 'Past date';
+      el = convertToDisabled(el, reason);
     } else {
       el.addEventListener('click', function () {
         selectedDate = key;
@@ -405,11 +410,59 @@
     var span = document.createElement('span');
     span.className = buttonEl.className;
     span.textContent = buttonEl.textContent;
-    span.setAttribute('aria-label', reason);
+    span.setAttribute('aria-label', buttonEl.getAttribute('aria-label') + ', ' + reason);
+    span.title = reason;
     return span;
   }
 
-  function loadTimes() {
+  function loadBlockedDates() {
+    var msg = $('#blocked-date-msg');
+    msg.textContent = 'Checking unavailable dates…';
+    msg.className = 'booking-msg';
+    blockedDatesLoaded = false;
+    renderCalendar();
+    fetch('/api/blocked-dates').then(function (res) {
+      return res.json().then(function (data) {
+        if (!res.ok) throw new Error(data.error || 'Could not load unavailable dates.');
+        return data;
+      });
+    }).then(function (data) {
+      if (!data || !Array.isArray(data.blockedDates)) {
+        throw new Error('Could not load unavailable dates.');
+      }
+      blockedDates = {};
+      data.blockedDates.forEach(function (date) {
+        blockedDates[date] = true;
+      });
+      blockedDatesLoaded = true;
+      msg.textContent = '';
+      msg.className = 'booking-msg';
+      renderCalendar();
+    }).catch(function () {
+      blockedDatesLoaded = false;
+      msg.textContent = 'Could not check unavailable dates. Please retry before choosing a date. ';
+      msg.className = 'booking-msg is-error';
+      var retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'text-link';
+      retry.textContent = 'Retry';
+      retry.addEventListener('click', loadBlockedDates);
+      msg.appendChild(retry);
+      renderCalendar();
+    });
+  }
+
+  function markDateBlocked(date) {
+    blockedDates[date] = true;
+    if (selectedDate === date) {
+      selectedDate = null;
+      selectedTime = null;
+    }
+    renderCalendar();
+    updateStepUI();
+  }
+
+  function loadTimes(continueToDetails) {
     var grid = $('#time-grid');
     var msg = $('#time-msg');
     var requestId = ++availabilityRequestId;
@@ -430,10 +483,22 @@
         })
       })
     }).then(function (res) {
-      if (!res.ok) throw new Error('Availability request failed');
-      return res.json();
-    }).then(function (data) {
+      return res.json().then(function (data) {
+        return { ok: res.ok, data: data };
+      });
+    }).then(function (result) {
       if (requestId !== availabilityRequestId) return;
+      if (result.data && result.data.reason === 'blocked') {
+        availabilityLoading = false;
+        markDateBlocked(selectedDate);
+        msg.textContent = 'This date is blocked. Please choose another date.';
+        msg.className = 'booking-msg is-error';
+        grid.innerHTML = '';
+        updateStepUI();
+        return;
+      }
+      if (!result.ok) throw new Error('Availability request failed');
+      var data = result.data;
       if (!data || !Array.isArray(data.times)) {
         availabilityLoading = false;
         selectedTime = null;
@@ -445,6 +510,7 @@
       availabilityLoading = false;
       renderTimes(data.times);
       scrollIntoViewIfNeeded(grid);
+      if (continueToDetails && selectedTime) goTo(3);
     }).catch(function () {
       if (requestId !== availabilityRequestId) return;
       availabilityLoading = false;
@@ -490,6 +556,9 @@
     if (any) {
       msg.textContent = '';
       msg.className = 'booking-msg';
+    } else if (blockedDates[selectedDate]) {
+      msg.textContent = 'This date is blocked. Please choose another date.';
+      msg.className = 'booking-msg is-error';
     } else {
       msg.textContent = 'No free time this day. Please choose another date.';
       msg.className = 'booking-msg is-error';
@@ -571,6 +640,11 @@
         back.textContent = 'Pick another time';
         msg.appendChild(document.createElement('br'));
         msg.appendChild(back);
+      } else if (result.data && result.data.reason === 'blocked') {
+        markDateBlocked(selectedDate);
+        goTo(2);
+        $('#time-msg').textContent = 'This date was blocked while you were booking. Please choose another date.';
+        $('#time-msg').className = 'booking-msg is-error';
       } else if (result.data && result.data.reason === 'payment_failed') {
         msg.textContent = result.data.error;
         msg.className = 'booking-msg is-error';
@@ -695,7 +769,7 @@
         if (selectedDate) loadTimes();
         renderCalendar();
       } else if (step === 2 && selectedDate && selectedTime) {
-        goTo(3);
+        loadTimes(true);
       }
     });
     $('#back-btn').addEventListener('click', function () {
@@ -721,6 +795,7 @@
     });
     renderCalendar();
     updateStepUI();
+    loadBlockedDates();
   }
 
   if (document.readyState === 'loading') {

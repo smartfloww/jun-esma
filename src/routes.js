@@ -11,6 +11,20 @@ const hitpay = require('./hitpay');
 
 const router = express.Router();
 
+router.get('/api/blocked-dates', async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('blocked_dates')
+      .select('blocked_date')
+      .order('blocked_date', { ascending: true });
+    if (error) throw error;
+    res.json({ blockedDates: (data || []).map((row) => row.blocked_date) });
+  } catch (err) {
+    console.error('public blocked dates error:', err.message);
+    res.status(500).json({ error: 'Could not load unavailable dates.' });
+  }
+});
+
 // The service list for the Book Now page: names, prices and durations
 // come straight from the single config, so the browser can never show
 // a price the server does not agree with.
@@ -46,14 +60,22 @@ function validDetails(name, email, mobile) {
 router.post('/api/availability', async (req, res) => {
   try {
     const { date, services } = req.body || {};
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) {
+    if (!availability.isValidDateKey(date)) {
       return res.status(400).json({ error: 'invalid date' });
     }
     const cart = buildCart(services);
     if (!cart.ok) return res.status(400).json({ error: cart.reason });
 
     const result = await availability.freeStartTimes(supabase, date, cart.totalMinutes, now());
-    if (!result.ok) return res.status(400).json({ error: result.reason });
+    if (!result.ok) {
+      if (result.reason === 'blocked') {
+        return res.status(409).json({
+          error: 'This date is no longer available. Please choose another date.',
+          reason: 'blocked'
+        });
+      }
+      return res.status(400).json({ error: result.reason });
+    }
 
     res.json({
       date,
@@ -76,12 +98,18 @@ router.post('/api/bookings', async (req, res) => {
     const cart = buildCart(services, time);
     if (!cart.ok) return res.status(400).json({ error: cart.reason });
 
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) {
+    if (!availability.isValidDateKey(date)) {
       return res.status(400).json({ error: 'invalid date' });
     }
 
     const check = await availability.canBook(supabase, date, time, cart.totalMinutes, now());
     if (!check.ok) {
+      if (check.reason === 'blocked') {
+        return res.status(409).json({
+          error: 'This date is no longer available. Please choose another date.',
+          reason: 'blocked'
+        });
+      }
       if (check.reason === 'taken') {
         // Friendly message, exactly as required. The front end also
         // shows a back button; this JSON carries the reason code.
