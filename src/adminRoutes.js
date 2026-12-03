@@ -10,7 +10,6 @@ const express = require('express');
 const supabase = require('./supabase');
 const env = require('./env');
 const config = require('./config');
-const availability = require('./availability');
 
 const router = express.Router();
 
@@ -176,31 +175,15 @@ router.get('/api/admin/revenue', requireAdmin(async (req, res) => {
       String(d.getUTCDate()).padStart(2, '0');
     const periodStartKey = fmt(periodStart);
     const end = fmt(endDay); // exclusive upper bound
-    const today = availability.nowInManila().date;
-    const todayParts = today.split('-').map(Number);
-    const chartEnd = new Date(Date.UTC(todayParts[0], todayParts[1] - 1, todayParts[2] + 1));
-    const chartStart = new Date(chartEnd.getTime() - 30 * 86400000);
-    const chartStartKey = fmt(chartStart);
-    const chartEndKey = fmt(chartEnd);
-    const [periodResult, chartResult] = await Promise.all([
-      supabase
-        .from('bookings')
-        .select('id, appointment_date, status, total_price, deposit_amount, platform_fee')
-        .gte('appointment_date', periodStartKey)
-        .lt('appointment_date', end)
-        .in('status', ['pending', 'paid', 'completed', 'failed', 'cancelled']),
-      supabase
-        .from('bookings')
-        .select('appointment_date, status')
-        .gte('appointment_date', chartStartKey)
-        .lt('appointment_date', chartEndKey)
-        .in('status', ['pending', 'paid', 'completed', 'failed', 'cancelled'])
-    ]);
-    if (periodResult.error) throw periodResult.error;
-    if (chartResult.error) throw chartResult.error;
+    const { data, error } = await supabase
+      .from('bookings')
+      .select('id, appointment_date, status, total_price, deposit_amount, platform_fee')
+      .gte('appointment_date', periodStartKey)
+      .lt('appointment_date', end)
+      .in('status', ['pending', 'paid', 'completed', 'failed', 'cancelled']);
+    if (error) throw error;
 
-    const rows = periodResult.data || [];
-    const allRows = chartResult.data || [];
+    const rows = data || [];
     const revenueRows = rows.filter((row) => row.status === 'paid' || row.status === 'completed');
     let onlineCollected = 0;
     let servicesValue = 0;
@@ -222,7 +205,7 @@ router.get('/api/admin/revenue', requireAdmin(async (req, res) => {
     }
 
     const dailyBookings = new Map();
-    for (const row of allRows) {
+    for (const row of rows) {
       let day = dailyBookings.get(row.appointment_date);
       if (!day) {
         day = { date: row.appointment_date, total: 0, completed: 0, cancelled: 0, other: 0 };
@@ -234,7 +217,7 @@ router.get('/api/admin/revenue', requireAdmin(async (req, res) => {
       else day.other += 1;
     }
     const bookingTrend = [];
-    for (let cursor = chartStart.getTime(); cursor < chartEnd.getTime(); cursor += 86400000) {
+    for (let cursor = periodStart.getTime(); cursor < endDay.getTime(); cursor += 86400000) {
       const key = fmt(new Date(cursor));
       bookingTrend.push(dailyBookings.get(key) || {
         date: key, total: 0, completed: 0, cancelled: 0, other: 0

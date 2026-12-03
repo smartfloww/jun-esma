@@ -13,6 +13,7 @@
   var currentScope = 'day';
   var bookingRequest = 0;
   var revenueRequest = 0;
+  var bookingActionsInFlight = new Set();
 
   function money(value) {
     return '₱' + Number(value || 0).toLocaleString('en-PH');
@@ -39,13 +40,7 @@
     var anchor = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
     var start = anchor;
     var end;
-    if (currentBookingPeriod === 'custom') {
-      var selected = $('#admin-date').value;
-      if (!selected) return null;
-      var selectedParts = selected.split('-').map(Number);
-      start = new Date(Date.UTC(selectedParts[0], selectedParts[1] - 1, selectedParts[2]));
-      end = new Date(start.getTime() + 86400000);
-    } else if (currentBookingPeriod === 'week') {
+    if (currentBookingPeriod === 'week') {
       start = new Date(anchor.getTime() - ((anchor.getUTCDay() + 6) % 7) * 86400000);
       end = new Date(start.getTime() + 7 * 86400000);
     } else if (currentBookingPeriod === 'month') {
@@ -60,21 +55,12 @@
   function bookingPeriodLabel() {
     if (currentBookingPeriod === 'week') return 'this week';
     if (currentBookingPeriod === 'month') return 'this month';
-    if (currentBookingPeriod === 'custom') {
-      var selected = $('#admin-date').value;
-      if (!selected) return 'the selected date';
-      var parts = selected.split('-').map(Number);
-      return new Intl.DateTimeFormat('en-PH', {
-        timeZone: 'Asia/Manila', month: 'long', day: 'numeric', year: 'numeric'
-      }).format(new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], 12)));
-    }
     return 'today';
   }
 
   function bookingHeading() {
     if (currentBookingPeriod === 'week') return "This week's bookings";
     if (currentBookingPeriod === 'month') return "This month's bookings";
-    if (currentBookingPeriod === 'custom') return 'Bookings for ' + bookingPeriodLabel();
     return "Today's bookings";
   }
 
@@ -99,8 +85,6 @@
     $('#login-view').hidden = true;
     $('#app-view').hidden = false;
     $('#admin-greeting').textContent = 'Logged in as ' + email + '. Manage appointments and review revenue.';
-    var dateInput = $('#admin-date');
-    dateInput.value = todayKey();
     showRoute(window.location.pathname, false);
   }
 
@@ -153,11 +137,6 @@
     var request = ++bookingRequest;
     msg.textContent = '';
     $('#bookings-list').setAttribute('aria-busy', 'false');
-    if (!range) {
-      $('#bookings-count').textContent = 'Choose a date to view bookings';
-      renderBookings([]);
-      return;
-    }
     msg.textContent = 'Loading bookings…';
     $('#bookings-list').setAttribute('aria-busy', 'true');
     getSession().then(function (session) {
@@ -228,6 +207,8 @@
         completeBtn.type = 'button';
         completeBtn.className = 'admin-btn';
         completeBtn.textContent = 'Mark completed';
+        completeBtn.dataset.bookingId = booking.id;
+        completeBtn.dataset.bookingAction = 'complete';
         completeBtn.addEventListener('click', function () { act(booking.id, 'complete'); });
         actions.appendChild(completeBtn);
       }
@@ -236,6 +217,8 @@
         cancelBtn.type = 'button';
         cancelBtn.className = 'admin-btn is-quiet';
         cancelBtn.textContent = 'Cancel booking';
+        cancelBtn.dataset.bookingId = booking.id;
+        cancelBtn.dataset.bookingAction = 'cancel';
         cancelBtn.addEventListener('click', function () { act(booking.id, 'cancel'); });
         actions.appendChild(cancelBtn);
       }
@@ -304,8 +287,10 @@
       // Re-create mobile action handlers because cloned nodes do not keep listeners.
       var mobileActions = card.querySelectorAll('button');
       mobileActions.forEach(function (button) {
+        button.dataset.bookingId = booking.id;
+        button.dataset.bookingAction = button.textContent === 'Mark completed' ? 'complete' : 'cancel';
         button.addEventListener('click', function () {
-          act(booking.id, button.textContent === 'Mark completed' ? 'complete' : 'cancel');
+          act(booking.id, button.dataset.bookingAction);
         });
       });
       cards.appendChild(card);
@@ -313,24 +298,42 @@
   }
 
   function act(id, action) {
+    if (bookingActionsInFlight.has(id)) return;
     if (action === 'cancel' && !window.confirm(
       'Cancel this booking? Its slot will be released. Any payment refund must be handled separately in HitPay.'
     )) return;
 
+    bookingActionsInFlight.add(id);
+    setBookingActionButtons(id, true);
     var msg = $('#bookings-msg');
     msg.textContent = 'Working…';
     getSession().then(function (session) {
-      if (!session) return showLogin();
+      if (!session) throw new Error('Please log in again.');
       return fetch('/api/admin/bookings/' + encodeURIComponent(id) + '/' + action, {
         method: 'POST',
         headers: authHeaders(session)
-      }).then(function (res) { return res.json(); })
-        .then(function (data) {
-          msg.textContent = data.error || 'Done.';
-          loadBookings();
+      }).then(function (res) {
+        return res.json().then(function (data) {
+          if (!res.ok) throw new Error(data.error || 'Could not update this booking.');
+          return data;
         });
-    }).catch(function () {
-      msg.textContent = 'Could not reach the server.';
+      });
+    }).then(function (data) {
+      if (data.error) throw new Error(data.error);
+      loadBookings();
+    }).catch(function (error) {
+      bookingActionsInFlight.delete(id);
+      setBookingActionButtons(id, false);
+      msg.textContent = error.message || 'Could not reach the server.';
+    });
+  }
+
+  function setBookingActionButtons(id, disabled) {
+    document.querySelectorAll('[data-booking-id]').forEach(function (button) {
+      if (button.dataset.bookingId !== id) return;
+      button.disabled = disabled;
+      if (disabled) button.setAttribute('aria-busy', 'true');
+      else button.removeAttribute('aria-busy');
     });
   }
 
@@ -354,6 +357,10 @@
           $('#stat-value').textContent = money(data.servicesValue);
           $('#stat-completed').textContent = data.completedCount;
           $('#stat-cancelled').textContent = data.cancelledCount;
+          var periodLabel = currentScope === 'week'
+            ? 'this week'
+            : currentScope === 'month' ? 'this month' : 'today';
+          $('#booking-chart-title').textContent = 'Booking activity · ' + periodLabel;
           renderBookingTrend(data.bookingTrend || []);
         });
     }).catch(function () {
@@ -365,6 +372,8 @@
     var chart = $('#booking-chart');
     var scroller = $('#booking-chart-scroll');
     chart.innerHTML = '';
+    chart.style.setProperty('--chart-day-count', String(days.length));
+    chart.style.minWidth = Math.max(100, days.length * 37) + 'px';
     if (days.length === 0) {
       var empty = document.createElement('p');
       empty.className = 'admin-empty';
@@ -378,6 +387,7 @@
     days.forEach(function (day) {
       var col = document.createElement('div');
       col.className = 'admin-day-column';
+      col.tabIndex = 0;
       col.setAttribute('role', 'img');
       col.setAttribute('aria-label',
         day.date + ': ' + day.total + ' bookings, ' + day.completed +
@@ -402,12 +412,13 @@
       var label = document.createElement('span');
       label.className = 'admin-day-label';
       label.textContent = day.date.slice(5);
+      label.title = day.date;
       col.appendChild(total);
       col.appendChild(stack);
       col.appendChild(label);
       chart.appendChild(col);
     });
-    scroller.scrollLeft = scroller.scrollWidth;
+    scroller.scrollLeft = 0;
   }
 
   // ---- Login / logout ------------------------------------------------------
@@ -506,16 +517,6 @@
         loadBookings();
       });
     });
-    $('#admin-date').addEventListener('change', function () {
-      if (!this.value) return;
-      currentBookingPeriod = 'custom';
-      document.querySelectorAll('[data-period]').forEach(function (button) {
-        button.classList.remove('active');
-        button.setAttribute('aria-pressed', 'false');
-      });
-      loadBookings();
-    });
-
     document.querySelectorAll('[data-scope]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         document.querySelectorAll('[data-scope]').forEach(function (b) {

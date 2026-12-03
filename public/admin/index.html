@@ -90,10 +90,6 @@
                 <button class="admin-period-button" type="button" data-period="week" aria-pressed="false">This Week</button>
                 <button class="admin-period-button" type="button" data-period="month" aria-pressed="false">This Month</button>
               </div>
-              <div class="admin-custom-date" id="custom-date-panel">
-                <label for="admin-date">Or choose one appointment date</label>
-                <input type="date" id="admin-date">
-              </div>
               <div class="admin-status-tabs" role="group" aria-label="Filter bookings by status">
                 <button class="admin-status-tab active" type="button" data-status="paid" aria-pressed="true">Paid <span id="paid-count">—</span></button>
                 <button class="admin-status-tab" type="button" data-status="pending" aria-pressed="false">Pending <span id="pending-count">—</span></button>
@@ -138,14 +134,14 @@
               </div>
               <p class="admin-msg" id="revenue-msg" role="status" aria-live="polite"></p>
               <div class="admin-graph">
-                <p class="admin-graph-title">Booking activity · last 30 days</p>
+                <p class="admin-graph-title" id="booking-chart-title">Booking activity · today</p>
                 <div class="admin-chart-legend" aria-label="Chart legend">
                   <span><i class="is-completed" aria-hidden="true"></i>Completed</span>
                   <span><i class="is-cancelled" aria-hidden="true"></i>Cancelled</span>
                   <span><i class="is-other" aria-hidden="true"></i>Other bookings</span>
                 </div>
-                <p class="admin-chart-hint">Scroll to browse dates · latest day is at the right</p>
-                <div class="admin-chart-scroll" id="booking-chart-scroll" tabindex="0" role="region" aria-label="Scrollable daily booking activity for the last 30 days">
+                <p class="admin-chart-hint">Each column is one appointment date. Hover or focus a column for its booking counts.</p>
+                <div class="admin-chart-scroll" id="booking-chart-scroll" tabindex="0" role="region" aria-label="Daily booking activity for the selected period">
                   <div class="admin-booking-chart" id="booking-chart"></div>
                 </div>
               </div>
