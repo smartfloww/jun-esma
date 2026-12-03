@@ -159,6 +159,40 @@
     }).format(new Date(date + 'T12:00:00+08:00'));
   }
 
+  function confirmAdminAction(title, message, confirmLabel) {
+    var dialog = $('#admin-confirm-dialog');
+    var titleElement = $('#admin-confirm-title');
+    var messageElement = $('#admin-confirm-message');
+    var confirmButton = $('#admin-confirm-submit');
+    var cancelButton = $('#admin-confirm-cancel');
+
+    titleElement.textContent = title;
+    messageElement.textContent = message;
+    confirmButton.textContent = confirmLabel;
+
+    return new Promise(function (resolve) {
+      function finish(confirmed) {
+        dialog.removeEventListener('cancel', onCancel);
+        confirmButton.removeEventListener('click', onConfirm);
+        cancelButton.removeEventListener('click', onDismiss);
+        dialog.close();
+        resolve(confirmed);
+      }
+      function onCancel(event) {
+        event.preventDefault();
+        finish(false);
+      }
+      function onConfirm() { finish(true); }
+      function onDismiss() { finish(false); }
+
+      dialog.addEventListener('cancel', onCancel);
+      confirmButton.addEventListener('click', onConfirm);
+      cancelButton.addEventListener('click', onDismiss);
+      dialog.showModal();
+      cancelButton.focus();
+    });
+  }
+
   function loadBlockedDates(successMessage) {
     var request = ++blockedDatesRequest;
     var list = $('#blocked-dates-list');
@@ -227,27 +261,33 @@
   }
 
   function removeBlockedDate(date) {
-    if (blockedDateActionsInFlight.has(date) ||
-        !window.confirm('Remove the block for ' + formatBlockedDate(date) + '?')) return;
-    blockedDateActionsInFlight.add(date);
-    setBlockedDatesMessage('Removing blocked date…', false);
-    getSession().then(function (session) {
-      if (!session) throw new Error('Please log in again.');
-      return fetch('/api/admin/blocked-dates/' + encodeURIComponent(date), {
-        method: 'DELETE',
-        headers: authHeaders(session)
-      }).then(function (res) {
-        return res.json().then(function (data) {
-          if (!res.ok) throw new Error(data.error || 'Could not remove that blocked date.');
-          return data;
+    if (blockedDateActionsInFlight.has(date)) return;
+    confirmAdminAction(
+      'Remove blocked date?',
+      'Remove the block for ' + formatBlockedDate(date) + '? New bookings may be made on this date if it otherwise has availability.',
+      'Remove date'
+    ).then(function (confirmed) {
+      if (!confirmed) return;
+      blockedDateActionsInFlight.add(date);
+      setBlockedDatesMessage('Removing blocked date…', false);
+      getSession().then(function (session) {
+        if (!session) throw new Error('Please log in again.');
+        return fetch('/api/admin/blocked-dates/' + encodeURIComponent(date), {
+          method: 'DELETE',
+          headers: authHeaders(session)
+        }).then(function (res) {
+          return res.json().then(function (data) {
+            if (!res.ok) throw new Error(data.error || 'Could not remove that blocked date.');
+            return data;
+          });
         });
+      }).then(function () {
+        blockedDateActionsInFlight.delete(date);
+        loadBlockedDates('Blocked date removed. New bookings may be made if the date otherwise has availability.');
+      }).catch(function (error) {
+        blockedDateActionsInFlight.delete(date);
+        setBlockedDatesMessage(error.message || 'Could not reach the server.', false);
       });
-    }).then(function () {
-      blockedDateActionsInFlight.delete(date);
-      loadBlockedDates('Blocked date removed. New bookings may be made if the date otherwise has availability.');
-    }).catch(function (error) {
-      blockedDateActionsInFlight.delete(date);
-      setBlockedDatesMessage(error.message || 'Could not reach the server.', false);
     });
   }
 
@@ -453,10 +493,22 @@
 
   function act(id, action) {
     if (bookingActionsInFlight.has(id)) return;
-    if (action === 'cancel' && !window.confirm(
-      'Cancel this booking? Its slot will be released. Any payment refund must be handled separately in HitPay.'
-    )) return;
+    if (action === 'cancel') {
+      confirmAdminAction(
+        'Cancel this booking?',
+        'This will cancel the appointment and release its slot. Any payment refund must be handled separately in HitPay.',
+        'Cancel booking'
+      ).then(function (confirmed) {
+        if (confirmed) performBookingAction(id, action);
+      });
+      return;
+    }
 
+    performBookingAction(id, action);
+  }
+
+  function performBookingAction(id, action) {
+    if (bookingActionsInFlight.has(id)) return;
     bookingActionsInFlight.add(id);
     setBookingActionButtons(id, true);
     var msg = $('#bookings-msg');

@@ -221,9 +221,13 @@
   }
 
   function addOne(service) {
-    if (totalMinutes() + Number(service.minutes) > MAX_BOOKING_MINUTES) {
+    var selectedMinutes = totalMinutes();
+    var nextTotalMinutes = selectedMinutes + Number(service.minutes);
+    if (nextTotalMinutes > MAX_BOOKING_MINUTES) {
       var msg = $('#service-msg');
-      msg.textContent = 'This would exceed the 10-hour booking limit (9:00 AM–7:00 PM). Remove a service before adding this one.';
+      msg.textContent = 'Your selection is already ' + minutesToLabel(selectedMinutes) +
+        '. Adding ' + service.name + ' would bring it to ' + minutesToLabel(nextTotalMinutes) +
+        ', over the 10-hour daily maximum. Remove a service before adding this one.';
       msg.className = 'booking-msg is-error';
       return;
     }
