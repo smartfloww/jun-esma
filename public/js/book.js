@@ -14,6 +14,7 @@
   var STEP_MINUTES = 30;
   var OPEN_MINUTES = 9 * 60;
   var CLOSE_MINUTES = 19 * 60;
+  var MAX_BOOKING_MINUTES = CLOSE_MINUTES - OPEN_MINUTES;
   var CLOSED_WEEKDAY = 1;       // Monday
   var TIMEZONE = 'Asia/Manila'; // all times are Philippines time
   // Booking state.
@@ -143,6 +144,14 @@
   }
 
   function addOne(service) {
+    if (totalMinutes() + Number(service.minutes) > MAX_BOOKING_MINUTES) {
+      var msg = $('#service-msg');
+      msg.textContent = 'This would exceed the 10-hour booking limit (9:00 AM–7:00 PM). Remove a service before adding this one.';
+      msg.className = 'booking-msg is-error';
+      return;
+    }
+    $('#service-msg').textContent = '';
+    $('#service-msg').className = 'booking-msg';
     if (!cart[service.name]) cart[service.name] = { service: service, count: 0 };
     cart[service.name].count += 1;
     renderCart();
@@ -151,6 +160,8 @@
   function removeOne(service) {
     var entry = cart[service.name];
     if (!entry) return;
+    $('#service-msg').textContent = '';
+    $('#service-msg').className = 'booking-msg';
     entry.count -= 1;
     if (entry.count <= 0) delete cart[service.name];
     renderCart();
