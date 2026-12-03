@@ -117,9 +117,8 @@ router.post('/api/admin/bookings/:id/complete', requireAdmin(async (req, res) =>
 // ---- Revenue tab --------------------------------------------------------
 
 // GET /api/admin/revenue?scope=day|week|month&start=YYYY-MM-DD
-// Simple numbers over a period: bookings count, online collected,
-// services total value, remaining to collect at the salon, and a
-// per-period earnings series for the bar graph.
+// Returns status counts for all bookings and revenue totals for paid
+// and completed bookings in the selected calendar period.
 router.get('/api/admin/revenue', requireAdmin(async (req, res) => {
   try {
     const scope = String(req.query.scope || 'day');
@@ -131,59 +130,81 @@ router.get('/api/admin/revenue', requireAdmin(async (req, res) => {
       return res.status(400).json({ error: 'invalid start date' });
     }
 
-    // Build the period [start, end) as calendar dates in Manila time.
-    // appointment_date is a plain calendar date, so simple date strings
-    // are enough: add N days by stepping the Y/M/D, never by UTC math.
     const parts = start.split('-').map(Number);
-    const days = scope === 'day' ? 1 : scope === 'week' ? 7 : 31;
-    const endDay = new Date(parts[0], parts[1] - 1, parts[2] + days);
+    const chosenDate = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+    if (chosenDate.getUTCFullYear() !== parts[0] ||
+        chosenDate.getUTCMonth() !== parts[1] - 1 ||
+        chosenDate.getUTCDate() !== parts[2]) {
+      return res.status(400).json({ error: 'invalid start date' });
+    }
 
-    const fmt = (d) => d.getFullYear() + '-' +
-      String(d.getMonth() + 1).padStart(2, '0') + '-' +
-      String(d.getDate()).padStart(2, '0');
+    const periodStart = scope === 'month'
+      ? new Date(Date.UTC(parts[0], parts[1] - 1, 1))
+      : scope === 'week'
+        ? new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] - ((chosenDate.getUTCDay() + 6) % 7)))
+        : chosenDate;
+    const endDay = scope === 'day'
+      ? new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + 1))
+      : scope === 'week'
+        ? new Date(Date.UTC(
+          periodStart.getUTCFullYear(),
+          periodStart.getUTCMonth(),
+          periodStart.getUTCDate() + 7
+        ))
+        : new Date(Date.UTC(parts[0], parts[1], 1));
+    const fmt = (d) => d.getUTCFullYear() + '-' +
+      String(d.getUTCMonth() + 1).padStart(2, '0') + '-' +
+      String(d.getUTCDate()).padStart(2, '0');
+    const periodStartKey = fmt(periodStart);
     const end = fmt(endDay); // exclusive upper bound
 
     const { data, error } = await supabase
       .from('bookings')
       .select('id, appointment_date, status, total_price, deposit_amount, platform_fee')
-      .gte('appointment_date', start)
+      .gte('appointment_date', periodStartKey)
       .lt('appointment_date', end)
-      .in('status', ['paid', 'completed']);
+      .in('status', ['pending', 'paid', 'completed', 'failed', 'cancelled']);
     if (error) throw error;
 
     const rows = data || [];
+    const revenueRows = rows.filter((row) => row.status === 'paid' || row.status === 'completed');
     let onlineCollected = 0;
     let servicesValue = 0;
+    let remainingAtSalon = 0;
+    let completedCount = 0;
+    const statusCounts = { pending: 0, paid: 0, completed: 0, failed: 0, cancelled: 0 };
     for (const row of rows) {
-      onlineCollected += (row.deposit_amount || 0) + (row.platform_fee || 0);
-      servicesValue += row.total_price || 0;
+      statusCounts[row.status] += 1;
+      if (row.status === 'completed') completedCount += 1;
     }
-    const remainingAtSalon = servicesValue - config.depositAmount * rows.length;
+    for (const row of revenueRows) {
+      const totalPrice = Number(row.total_price) || 0;
+      const deposit = Number(row.deposit_amount) || 0;
+      onlineCollected += deposit + (Number(row.platform_fee) || 0);
+      servicesValue += totalPrice;
+      remainingAtSalon += totalPrice - deposit;
+    }
 
-    // Series for the bar graph: one bucket per day (day), per week
-    // chunk (week) or per month day-groups (month).
+    const dailyTotals = new Map();
+    for (const row of revenueRows) {
+      dailyTotals.set(
+        row.appointment_date,
+        (dailyTotals.get(row.appointment_date) || 0) + (Number(row.total_price) || 0)
+      );
+    }
     const buckets = [];
-    if (scope === 'day') {
-      for (const row of rows) {
-        buckets.push({ label: row.appointment_date, value: row.total_price || 0 });
-      }
-    } else {
-      const groups = new Map();
-      for (const row of rows) {
-        const key = row.appointment_date.slice(0, scope === 'week' ? 10 : 7);
-        if (!groups.has(key)) groups.set(key, 0);
-        groups.set(key, groups.get(key) + (row.total_price || 0));
-      }
-      for (const [key, value] of [...groups.entries()].sort()) {
-        buckets.push({ label: key, value });
-      }
+    for (let cursor = periodStart.getTime(); cursor < endDay.getTime(); cursor += 86400000) {
+      const key = fmt(new Date(cursor));
+      buckets.push({ label: key, value: dailyTotals.get(key) || 0 });
     }
 
     res.json({
       scope,
-      start,
+      start: periodStartKey,
       end,
       bookingsCount: rows.length,
+      completedCount,
+      statusCounts,
       onlineCollected,
       servicesValue,
       remainingAtSalon,

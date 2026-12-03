@@ -47,9 +47,6 @@
             </a>
             <p class="admin-workspace-label">Salon workspace</p>
             <nav class="admin-nav" aria-label="Admin navigation">
-              <a class="admin-nav-link is-active" href="/admin" id="tab-dashboard" aria-current="page">
-                <span class="admin-nav-icon" aria-hidden="true">⌂</span>Overview
-              </a>
               <a class="admin-nav-link" href="/admin/bookings" id="tab-bookings">
                 <span class="admin-nav-icon" aria-hidden="true">▤</span>Bookings
               </a>
@@ -64,46 +61,11 @@
             <header class="admin-page-header">
               <div>
                 <p class="eyebrow">Admin workspace</p>
-                <h1 id="admin-page-title">Overview</h1>
-                <p id="admin-greeting">Bookings and revenue at a glance.</p>
+                <h1 id="admin-page-title">Bookings</h1>
+                <p id="admin-greeting">Manage appointments at Jun Esma Salon.</p>
               </div>
               <button class="admin-logout" type="button" id="admin-logout">Log out</button>
             </header>
-
-            <!-- OVERVIEW -->
-            <section id="view-dashboard" class="admin-view" aria-labelledby="admin-page-title">
-              <div class="admin-section-heading">
-                <div>
-                  <p class="eyebrow">Today at Jun Esma</p>
-                  <h2>Your salon, at a glance.</h2>
-                </div>
-                <a class="admin-text-link" href="/admin/bookings">View bookings <span aria-hidden="true">↗</span></a>
-              </div>
-              <div class="admin-stats admin-dashboard-stats">
-                <article class="admin-stat admin-stat-feature">
-                  <span>Total bookings today</span>
-                  <strong id="dashboard-bookings-today">—</strong>
-                  <small>Across all booking statuses</small>
-                </article>
-                <article class="admin-stat">
-                  <span>Revenue today</span>
-                  <strong id="dashboard-revenue-today">—</strong>
-                  <small>Paid and completed services</small>
-                </article>
-              </div>
-              <div class="admin-dashboard-links">
-                <a class="admin-shortcut" href="/admin/bookings">
-                  <span class="admin-shortcut-icon" aria-hidden="true">▤</span>
-                  <span><strong>Manage bookings</strong><small>Review appointments and their status</small></span>
-                  <span aria-hidden="true">↗</span>
-                </a>
-                <a class="admin-shortcut" href="/admin/revenue">
-                  <span class="admin-shortcut-icon" aria-hidden="true">↗</span>
-                  <span><strong>Explore revenue</strong><small>See collected and service totals</small></span>
-                  <span aria-hidden="true">↗</span>
-                </a>
-              </div>
-            </section>
 
             <!-- BOOKINGS -->
             <section id="view-bookings" class="admin-view" aria-labelledby="bookings-title" hidden>
@@ -114,11 +76,9 @@
                 </div>
               </div>
               <div class="admin-subtabs" aria-label="Filter bookings by status">
-                <button class="filter-button active" type="button" data-status="pending" aria-pressed="true">Pending</button>
-                <button class="filter-button" type="button" data-status="paid" aria-pressed="false">Paid</button>
+                <button class="filter-button active" type="button" data-status="paid" aria-pressed="true">Paid</button>
+                <button class="filter-button" type="button" data-status="pending" aria-pressed="false">Pending</button>
                 <button class="filter-button" type="button" data-status="completed" aria-pressed="false">Completed</button>
-                <button class="filter-button" type="button" data-status="failed" aria-pressed="false">Failed</button>
-                <button class="filter-button" type="button" data-status="cancelled" aria-pressed="false">Cancelled</button>
               </div>
               <div class="admin-toolbar">
                 <label for="admin-date">Appointment date</label>
@@ -138,31 +98,34 @@
                 </div>
               </div>
               <div class="admin-subtabs" aria-label="Choose revenue period">
-                <button class="filter-button active" type="button" data-scope="day" aria-pressed="true">By day</button>
-                <button class="filter-button" type="button" data-scope="week" aria-pressed="false">By week</button>
-                <button class="filter-button" type="button" data-scope="month" aria-pressed="false">By month</button>
+                <button class="filter-button active" type="button" data-scope="day" aria-pressed="true">Today</button>
+                <button class="filter-button" type="button" data-scope="week" aria-pressed="false">This Week</button>
+                <button class="filter-button" type="button" data-scope="month" aria-pressed="false">This Month</button>
               </div>
               <div class="admin-toolbar">
-                <label for="revenue-start">Period start date</label>
+                <label for="revenue-start">Choose a date in the period</label>
                 <input type="date" id="revenue-start">
               </div>
               <div class="admin-stats">
-                <article class="admin-stat"><span>Bookings</span><strong id="stat-count">—</strong></article>
-                <article class="admin-stat"><span>Online collected</span><strong id="stat-online">—</strong></article>
-                <article class="admin-stat"><span>Services value</span><strong id="stat-value">—</strong></article>
-                <article class="admin-stat"><span>Remaining at salon</span><strong id="stat-remaining">—</strong></article>
+                <article class="admin-stat admin-stat-feature"><span>Full-Service Revenue</span><strong id="stat-value">—</strong><small>Paid and completed services</small></article>
+                <article class="admin-stat"><span>Bookings</span><strong id="stat-count">—</strong><small>All statuses in this period</small></article>
+                <article class="admin-stat"><span>Completed</span><strong id="stat-completed">—</strong><small>Appointments completed</small></article>
               </div>
+              <p class="admin-msg" id="revenue-msg" role="status" aria-live="polite"></p>
               <div class="admin-graph">
-                <p class="admin-graph-title">Earnings · paid and completed services</p>
+                <p class="admin-graph-title">Revenue trend · paid and completed services</p>
                 <div class="admin-bars" id="revenue-bars"></div>
+              </div>
+              <div class="admin-graph admin-breakdown">
+                <p class="admin-graph-title">Booking status breakdown</p>
+                <div id="status-breakdown"></div>
               </div>
             </section>
           </div>
 
           <nav class="admin-bottom-nav" aria-label="Admin navigation">
-            <a class="is-active" href="/admin" aria-current="page"><span aria-hidden="true">⌂</span>Overview</a>
-            <a href="/admin/bookings"><span aria-hidden="true">▤</span>Bookings</a>
-            <a href="/admin/revenue"><span aria-hidden="true">↗</span>Revenue</a>
+            <a href="/admin/bookings" id="mobile-tab-bookings"><span aria-hidden="true">▤</span>Bookings</a>
+            <a href="/admin/revenue" id="mobile-tab-revenue"><span aria-hidden="true">↗</span>Revenue</a>
           </nav>
         </div>
       </section>

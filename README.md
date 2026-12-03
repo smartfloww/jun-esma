@@ -20,7 +20,8 @@ The design, layout and styling of the existing pages are untouched.
 - New pages (same design system, same fonts and colors, mobile-friendly):
   - `/book` — the three-step booking flow,
   - `/booking-confirmation` — the page HitPay returns the customer to,
-  - `/admin` — the private owner page (not in any menu).
+  - `/admin` — redirects to the private Bookings page,
+  - `/admin/bookings` and `/admin/revenue` — the private owner workspace (not in any menu).
 - **Bridal Make Over** and **Groom Make Over** keep their "Message for inquiry" Messenger buttons and are deliberately NOT part of the booking system.
 
 ## 2. Booking rules (all live on the server)
@@ -97,3 +98,13 @@ src/
 sql/migration.sql  the one SQL file to run in Supabase
 .env.example       environment variable template (empty values only)
 ```
+
+## 8. Admin and mobile smoke test
+
+After starting the app with its Supabase environment configured:
+
+1. Open `/admin`; verify it redirects to `/admin/bookings`.
+2. Log in with the owner account. Verify **Paid** is selected by default and the paid bookings list appears.
+3. Switch between **Pending**, **Paid**, and **Completed**. Verify the list updates without a full-page reload; try changing the appointment date too.
+4. Open `/admin/revenue` directly and through the Revenue navigation. Verify it loads, then test **Today**, **This Week**, and **This Month**. Compare **Full-Service Revenue** against the sum of `total_price` for paid and completed bookings in that calendar period; **Bookings** includes all statuses, and **Completed** counts completed bookings.
+5. In browser responsive mode, set the public `/book` page to 375px wide. Select services, expand and collapse the sticky summary, move through date/time and details, and confirm the page has no horizontal scrolling and the price/time and Next action remain accessible.

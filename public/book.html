@@ -46,67 +46,83 @@
     </section>
 
     <section class="booking-layout mobile-cta-stop">
-      <div class="booking-steps" aria-label="Booking progress">
-        <span class="booking-step" data-step="1"><small>Step 1</small>Services</span>
-        <span class="booking-step" data-step="2"><small>Step 2</small>Date &amp; time</span>
-        <span class="booking-step" data-step="3"><small>Step 3</small>Details &amp; pay</span>
-      </div>
+      <div class="booking-main">
+        <ol class="booking-steps" aria-label="Booking progress">
+          <li class="booking-step" data-step="1"><small>Step 1</small><span>Services</span></li>
+          <li class="booking-step" data-step="2"><small>Step 2</small><span>Date &amp; time</span></li>
+          <li class="booking-step" data-step="3"><small>Step 3</small><span>Details &amp; pay</span></li>
+        </ol>
 
-      <!-- STEP 1: SELECT SERVICES -->
-      <div class="booking-panel" id="step-1">
+        <!-- STEP 1: SELECT SERVICES -->
+        <div class="booking-panel" id="step-1">
         <p class="eyebrow">Step 1 · Choose your services</p>
         <h2 class="booking-heading">What would<br>you like <span>done?</span></h2>
         <p class="booking-note">Tap a service to add it, or tap again for another. Bookings can include up to 10 hours of services and must finish by 7:00 PM. Bridal and groom makeovers are arranged by message.</p>
         <p class="booking-msg" id="service-msg" role="status" aria-live="polite"></p>
+        <p class="booking-msg" id="service-load-msg" role="status" aria-live="polite"></p>
         <div class="booking-categories" id="service-categories" role="group" aria-label="Available service categories"></div>
-      </div>
+        </div>
 
-      <!-- STEP 2: DATE AND TIME -->
-      <div class="booking-panel" id="step-2" hidden>
+        <!-- STEP 2: DATE AND TIME -->
+        <div class="booking-panel" id="step-2" hidden>
         <p class="eyebrow">Step 2 · Pick a date and time</p>
         <h2 class="booking-heading">When suits<br>you <span>best?</span></h2>
         <p class="booking-note">We're open Tuesday to Sunday, 9:00 AM to 7:00 PM. Start times are every 30 minutes.</p>
         <div class="booking-calendar" id="calendar"></div>
         <div class="time-grid" id="time-grid" aria-label="Available start times"></div>
         <p class="booking-msg" id="time-msg" role="status" aria-live="polite"></p>
-      </div>
+        </div>
 
-      <!-- STEP 3: DETAILS AND PAY -->
-      <div class="booking-panel" id="step-3" hidden>
+        <!-- STEP 3: DETAILS AND PAY -->
+        <div class="booking-panel" id="step-3" hidden>
         <p class="eyebrow">Step 3 · Your details</p>
         <h2 class="booking-heading">Almost <span>there.</span></h2>
         <p class="booking-note">Enter your details and pay the PHP 110 reservation fee: a PHP 100 deposit (deducted from your bill at the salon) plus a PHP 10 website maintenance fee.</p>
         <form class="booking-form" id="details-form" novalidate>
           <label class="field-label" for="field-name">Full name
-            <input id="field-name" name="name" type="text" autocomplete="name" required placeholder="e.g. Maria Santos">
+            <input id="field-name" name="name" type="text" autocomplete="name" maxlength="100" required placeholder="e.g. Maria Santos">
           </label>
           <label class="field-label" for="field-email">Email
             <input id="field-email" name="email" type="email" autocomplete="email" required placeholder="you@email.com">
           </label>
           <label class="field-label" for="field-mobile">Mobile number
-            <input id="field-mobile" name="mobile" type="tel" autocomplete="tel" required placeholder="09XX XXX XXXX">
+            <input id="field-mobile" name="mobile" type="tel" autocomplete="tel" maxlength="20" required placeholder="09XX XXX XXXX">
           </label>
           <p class="booking-msg" id="form-msg" role="status" aria-live="polite"></p>
-          <button class="button button-ink booking-pay-btn" type="submit" id="pay-btn">Pay ₱110 &amp; book <span aria-hidden="true">↗</span></button>
         </form>
+        </div>
       </div>
 
       <!-- SUMMARY BOX: always visible while booking -->
       <aside class="booking-summary" aria-label="Booking summary">
-        <p class="eyebrow">Your booking</p>
-        <div class="summary-lines" id="summary-lines">
-          <p class="summary-empty">No services selected yet.</p>
+        <div class="summary-mobile-bar">
+          <div class="summary-mobile-info">
+            <p class="eyebrow">Your booking</p>
+            <strong id="summary-quick-price">Choose services</strong>
+            <small id="summary-quick-time">Your appointment time will appear here</small>
+          </div>
+          <div class="summary-mobile-actions">
+            <button class="summary-toggle" id="summary-toggle" type="button" aria-expanded="false" aria-controls="summary-details">Details</button>
+          </div>
         </div>
-        <div class="summary-totals" id="summary-totals" hidden>
-          <div class="summary-row"><span>Total appointment time</span><strong id="summary-time"></strong></div>
-          <div class="summary-row"><span>Total price</span><strong id="summary-price"></strong></div>
-          <div class="summary-row summary-when" id="summary-when" hidden><span>When</span><strong id="summary-when-value"></strong></div>
-          <div class="summary-row summary-deposit"><span>Deposit</span><strong>₱100</strong></div>
-          <div class="summary-row summary-deposit"><span>Platform fee</span><strong>₱10</strong></div>
-          <div class="summary-row summary-pay"><span>To pay online</span><strong>₱110</strong></div>
+        <div class="summary-details" id="summary-details">
+          <div class="summary-lines" id="summary-lines">
+            <p class="summary-empty">No services selected yet.</p>
+          </div>
+          <div class="summary-totals" id="summary-totals" hidden>
+            <div class="summary-row"><span>Total appointment time</span><strong id="summary-time"></strong></div>
+            <div class="summary-row"><span>Total price</span><strong id="summary-price"></strong></div>
+            <div class="summary-row summary-when" id="summary-when" hidden><span>When</span><strong id="summary-when-value"></strong></div>
+            <div class="summary-row summary-deposit"><span>Deposit</span><strong>₱100</strong></div>
+            <div class="summary-row summary-deposit"><span>Platform fee</span><strong>₱10</strong></div>
+            <div class="summary-row summary-pay"><span>To pay online</span><strong>₱110</strong></div>
+          </div>
         </div>
-        <button class="button button-paper booking-next" id="next-btn" type="button" disabled>Next <span aria-hidden="true">↗</span></button>
-        <button class="button button-paper booking-back" id="back-btn" type="button" hidden>Back</button>
+        <div class="booking-actions" aria-label="Booking navigation">
+          <button class="button button-paper booking-back" id="back-btn" type="button" hidden>Back</button>
+          <button class="button button-ink booking-next" id="next-btn" type="button" disabled>Next <span aria-hidden="true">↗</span></button>
+          <button class="button button-ink booking-pay-btn" id="pay-btn" type="submit" form="details-form" hidden>Pay ₱110 &amp; book <span aria-hidden="true">↗</span></button>
+        </div>
       </aside>
     </section>
   </main>

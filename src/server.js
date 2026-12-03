@@ -2,6 +2,8 @@
 // Serves the existing static website unchanged, plus the booking flow,
 // the HitPay webhook and the private admin page. Node.js + Express only.
 
+require('dotenv').config();
+
 const express = require('express');
 const path = require('path');
 const env = require('./env');
@@ -24,7 +26,10 @@ app.use('/', adminRoutes);
 // Clean URLs for the new pages, registered BEFORE express.static so the
 // static directory redirect cannot shadow them.
 app.get('/book', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'book.html')));
-app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'admin', 'index.html')));
+app.get('/admin', (req, res) => res.redirect(302, '/admin/bookings'));
+app.get(['/admin/bookings', '/admin/revenue'], (req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'admin', 'index.html'));
+});
 app.get('/visit', (req, res) => res.redirect(301, '/about.html'));
 app.get('/booking-confirmation', (req, res) => {
   res.sendFile(path.join(__dirname, '..', 'public', 'booking-confirmation.html'));

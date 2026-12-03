@@ -23,6 +23,10 @@
   var selectedTime = null;
   var step = 1;
   var servicesData = [];
+  var expandedCategory = null;
+  var availabilityRequestId = 0;
+  var availabilityLoading = false;
+  var submissionPending = false;
   var calendarMonth = null; // set in init after "today" is known
   var today = manilaToday();
 
@@ -78,32 +82,77 @@
     }, 0);
   }
 
+  function categoryServiceCount(category) {
+    return Object.keys(cart).reduce(function (total, name) {
+      return total + (cart[name].service.category === category ? cart[name].count : 0);
+    }, 0);
+  }
+
+  function setExpandedCategory(category) {
+    expandedCategory = expandedCategory === category ? null : category;
+    document.querySelectorAll('.booking-category').forEach(function (section) {
+      var isExpanded = section.dataset.category === expandedCategory;
+      section.classList.toggle('is-collapsed', !isExpanded);
+      section.querySelector('.category-toggle').setAttribute('aria-expanded', String(isExpanded));
+    });
+  }
+
   // ---- STEP 1: service selection ---------------------------------------
 
   function renderServices() {
     var container = $('#service-categories');
     var byCategory = {};
+    container.innerHTML = '';
     servicesData.forEach(function (service) {
       if (!byCategory[service.category]) byCategory[service.category] = [];
       byCategory[service.category].push(service);
     });
 
-    Object.keys(byCategory).forEach(function (category) {
+    Object.keys(byCategory).forEach(function (category, categoryIndex) {
       var section = document.createElement('section');
-      section.className = 'booking-category';
-      var heading = document.createElement('div');
+      section.className = 'booking-category is-collapsed';
+      section.dataset.category = category;
+      var heading = document.createElement('h3');
       heading.className = 'category-heading';
-      var h2 = document.createElement('h2');
-      h2.textContent = category;
-      heading.appendChild(h2);
+      var toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'category-toggle';
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.setAttribute('aria-controls', 'category-panel-' + categoryIndex);
+      var title = document.createElement('span');
+      title.className = 'category-title';
+      title.textContent = category;
+      var selectionCount = document.createElement('span');
+      selectionCount.className = 'category-selection-count';
+      var chevron = document.createElement('span');
+      chevron.className = 'category-chevron';
+      chevron.setAttribute('aria-hidden', 'true');
+      chevron.textContent = '＋';
+      toggle.appendChild(title);
+      toggle.appendChild(selectionCount);
+      toggle.appendChild(chevron);
+      toggle.addEventListener('click', function () { setExpandedCategory(category); });
+      heading.appendChild(toggle);
       section.appendChild(heading);
 
+      var panel = document.createElement('div');
+      panel.className = 'category-panel';
+      panel.id = 'category-panel-' + categoryIndex;
+      panel.setAttribute('role', 'region');
+      panel.setAttribute('aria-label', category + ' services');
+      var panelInner = document.createElement('div');
+      panelInner.className = 'category-panel-inner';
       byCategory[category].forEach(function (service) {
-        var row = document.createElement('button');
-        row.type = 'button';
+        var row = document.createElement('div');
         row.className = 'pick-row service-row';
-        row.setAttribute('aria-label', 'Add ' + service.name + ' to your booking');
+        row.setAttribute('role', 'group');
+        row.setAttribute('aria-label', service.name);
 
+        var select = document.createElement('button');
+        select.type = 'button';
+        select.className = 'service-select';
+        select.setAttribute('aria-label', 'Add ' + service.name + ' to your booking');
+        select.setAttribute('aria-pressed', 'false');
         var left = document.createElement('span');
         var nameSpan = document.createElement('span');
         nameSpan.className = 'pick-name';
@@ -133,14 +182,18 @@
           removeOne(service);
         });
 
-        row.appendChild(left);
-        row.appendChild(right);
+        select.appendChild(left);
+        select.appendChild(right);
+        row.appendChild(select);
         row.appendChild(minus);
-        row.addEventListener('click', function () { addOne(service); });
-        section.appendChild(row);
+        select.addEventListener('click', function () { addOne(service); });
+        panelInner.appendChild(row);
       });
+      panel.appendChild(panelInner);
+      section.appendChild(panel);
       container.appendChild(section);
     });
+    renderCart();
   }
 
   function addOne(service) {
@@ -178,6 +231,18 @@
       count.textContent = String(c);
       count.classList.toggle('is-zero', c === 0);
       row.classList.toggle('has-count', c > 0);
+      var select = row.querySelector('.service-select');
+      select.setAttribute('aria-pressed', String(c > 0));
+      select.setAttribute('aria-label', c > 0
+        ? 'Add another ' + nameSpan.textContent + ' to your booking. ' + c + ' selected.'
+        : 'Add ' + nameSpan.textContent + ' to your booking');
+    });
+
+    document.querySelectorAll('.booking-category').forEach(function (section) {
+      var count = categoryServiceCount(section.dataset.category);
+      var label = section.querySelector('.category-selection-count');
+      label.textContent = count ? count + ' selected' : 'No selections';
+      label.classList.toggle('has-selection', count > 0);
     });
 
     // Summary lines.
@@ -193,13 +258,17 @@
         var entry = cart[name];
         var line = document.createElement('div');
         line.className = 'summary-line';
-        var left = document.createElement('span');
-        left.textContent = name;
-        var right = document.createElement('span');
-        right.className = 'line-count';
-        right.textContent = '×' + entry.count;
-        line.appendChild(left);
-        line.appendChild(right);
+        var description = document.createElement('span');
+        description.className = 'summary-service-name';
+        description.textContent = name;
+        var details = document.createElement('small');
+        details.textContent = entry.count + ' × ' + minutesToLabel(entry.service.minutes);
+        description.appendChild(details);
+        var price = document.createElement('span');
+        price.className = 'line-count';
+        price.textContent = money(entry.service.price * entry.count);
+        line.appendChild(description);
+        line.appendChild(price);
         lines.appendChild(line);
       });
     }
@@ -209,6 +278,12 @@
     if (has) {
       $('#summary-time').textContent = minutesToLabel(totalMinutes()) + ' (' + totalMinutes() + ' minutes)';
       $('#summary-price').textContent = money(totalPrice());
+      $('#summary-quick-price').textContent = money(totalPrice());
+      $('#summary-quick-time').textContent = minutesToLabel(totalMinutes()) +
+        (selectedDate && selectedTime ? ' · ' + selectedDate + ' at ' + selectedTime : ' total');
+    } else {
+      $('#summary-quick-price').textContent = 'Choose services';
+      $('#summary-quick-time').textContent = 'Your appointment time will appear here';
     }
     $('#next-btn').disabled = !has;
     if (step === 1) updateStepUI();
@@ -285,6 +360,7 @@
     el.className = 'cal-day';
     el.textContent = String(d.getDate());
     el.setAttribute('aria-label', key);
+    el.setAttribute('aria-pressed', String(key === selectedDate));
     if (key === dateKey(today)) el.classList.add('is-today');
     if (key === selectedDate) el.classList.add('is-selected');
 
@@ -314,9 +390,12 @@
   function loadTimes() {
     var grid = $('#time-grid');
     var msg = $('#time-msg');
+    var requestId = ++availabilityRequestId;
     grid.innerHTML = '';
+    availabilityLoading = true;
     msg.textContent = 'Checking available times…';
     msg.className = 'booking-msg';
+    updateStepUI();
 
     fetch(AVAILABILITY_URL, {
       method: 'POST',
@@ -327,16 +406,28 @@
           return { name: name, count: cart[name].count };
         })
       })
-    }).then(function (res) { return res.json(); }).then(function (data) {
-      if (data.error) {
+    }).then(function (res) {
+      if (!res.ok) throw new Error('Availability request failed');
+      return res.json();
+    }).then(function (data) {
+      if (requestId !== availabilityRequestId) return;
+      if (!data || !Array.isArray(data.times)) {
+        availabilityLoading = false;
+        selectedTime = null;
         msg.textContent = 'Could not load times. Please try again.';
         msg.className = 'booking-msg is-error';
+        updateStepUI();
         return;
       }
-      renderTimes(data.times || []);
+      availabilityLoading = false;
+      renderTimes(data.times);
     }).catch(function () {
+      if (requestId !== availabilityRequestId) return;
+      availabilityLoading = false;
+      selectedTime = null;
       msg.textContent = 'Could not load times. Please try again.';
       msg.className = 'booking-msg is-error';
+      updateStepUI();
     });
   }
 
@@ -346,6 +437,7 @@
     grid.innerHTML = '';
     var allowed = {};
     times.forEach(function (t) { allowed[t] = true; });
+    if (selectedTime && !allowed[selectedTime]) selectedTime = null;
 
     var any = false;
     for (var m = OPEN_MINUTES; m <= CLOSE_MINUTES; m += STEP_MINUTES) {
@@ -356,6 +448,7 @@
       slot.textContent = label;
       if (allowed[label]) {
         any = true;
+        slot.setAttribute('aria-pressed', String(label === selectedTime));
         if (label === selectedTime) slot.classList.add('is-selected');
         slot.addEventListener('click', function () {
           selectedTime = this.textContent;
@@ -365,6 +458,7 @@
       } else {
         slot.classList.add('is-disabled');
         slot.disabled = true;
+        slot.setAttribute('aria-label', label + ', unavailable');
       }
       grid.appendChild(slot);
     }
@@ -384,17 +478,42 @@
   function payNow() {
     var msg = $('#form-msg');
     var btn = $('#pay-btn');
-    var name = $('#field-name').value.trim();
-    var email = $('#field-email').value.trim();
-    var mobile = $('#field-mobile').value.trim();
+    if (submissionPending) return;
+    var nameField = $('#field-name');
+    var emailField = $('#field-email');
+    var mobileField = $('#field-mobile');
+    var name = nameField.value.trim();
+    var email = emailField.value.trim();
+    var mobile = mobileField.value.trim();
+    var invalidField = null;
 
-    if (!name) { msg.textContent = 'Please enter your full name.'; msg.className = 'booking-msg is-error'; return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.textContent = 'Please enter a valid email address.'; msg.className = 'booking-msg is-error'; return; }
-    if (mobile.length < 7) { msg.textContent = 'Please enter your mobile number.'; msg.className = 'booking-msg is-error'; return; }
+    [[nameField, name.length > 0 && name.length <= 100],
+      [emailField, /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)],
+      [mobileField, mobile.length >= 7 && mobile.length <= 20]].forEach(function (item) {
+      var field = item[0];
+      var valid = item[1];
+      field.setAttribute('aria-invalid', String(!valid));
+      if (!valid && !invalidField) invalidField = field;
+    });
+
+    if (invalidField) {
+      var errors = {
+        'field-name': 'Please enter your name (up to 100 characters).',
+        'field-email': 'Please enter a valid email address.',
+        'field-mobile': 'Please enter a mobile number between 7 and 20 characters.'
+      };
+      msg.textContent = errors[invalidField.id];
+      msg.className = 'booking-msg is-error';
+      invalidField.focus();
+      return;
+    }
 
     msg.textContent = 'Booking your slot…';
     msg.className = 'booking-msg';
+    submissionPending = true;
     btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
+    btn.textContent = 'Connecting to secure checkout…';
 
     fetch(BOOKING_URL, {
       method: 'POST',
@@ -414,7 +533,10 @@
         window.location.href = result.data.checkoutUrl; // HitPay checkout
         return;
       }
+      submissionPending = false;
       btn.disabled = false;
+      btn.removeAttribute('aria-busy');
+      btn.innerHTML = 'Pay ₱110 &amp; book <span aria-hidden="true">↗</span>';
       if (result.data && result.data.reason === 'taken') {
         msg.innerHTML = '';
         msg.className = 'booking-msg is-error';
@@ -433,9 +555,40 @@
         msg.className = 'booking-msg is-error';
       }
     }).catch(function () {
+      submissionPending = false;
       btn.disabled = false;
+      btn.removeAttribute('aria-busy');
+      btn.innerHTML = 'Pay ₱110 &amp; book <span aria-hidden="true">↗</span>';
       msg.textContent = 'Could not reach the server. Please try again.';
       msg.className = 'booking-msg is-error';
+    });
+  }
+
+  function loadServices() {
+    var msg = $('#service-load-msg');
+    msg.textContent = 'Loading services…';
+    msg.className = 'booking-msg';
+    fetch(SERVICES_URL).then(function (res) {
+      if (!res.ok) throw new Error('Service request failed');
+      return res.json();
+    }).then(function (data) {
+      if (!data || !Array.isArray(data.services) || data.services.length === 0) {
+        throw new Error('Service list is empty');
+      }
+      servicesData = data.services;
+      msg.textContent = '';
+      msg.className = 'booking-msg';
+      renderServices();
+    }).catch(function () {
+      msg.textContent = 'We could not load the service menu. Please try again.';
+      msg.className = 'booking-msg is-error';
+      var retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'text-link service-retry';
+      retry.textContent = 'Retry';
+      retry.addEventListener('click', loadServices);
+      msg.appendChild(document.createTextNode(' '));
+      msg.appendChild(retry);
     });
   }
 
@@ -443,7 +596,10 @@
 
   function updateStepUI() {
     document.querySelectorAll('.booking-step').forEach(function (el) {
-      el.classList.toggle('is-active', Number(el.dataset.step) === step);
+      var isActive = Number(el.dataset.step) === step;
+      el.classList.toggle('is-active', isActive);
+      if (isActive) el.setAttribute('aria-current', 'step');
+      else el.removeAttribute('aria-current');
     });
     $('#step-1').hidden = step !== 1;
     $('#step-2').hidden = step !== 2;
@@ -451,7 +607,10 @@
 
     var next = $('#next-btn');
     var back = $('#back-btn');
+    var pay = $('#pay-btn');
     back.hidden = step === 1;
+    next.hidden = step === 3;
+    pay.hidden = step !== 3;
     if (step === 1) {
       next.disabled = totalServiceCount() === 0;
       next.textContent = '';
@@ -461,7 +620,7 @@
       arrow.textContent = '↗';
       next.appendChild(arrow);
     } else if (step === 2) {
-      var ready = Boolean(selectedDate && selectedTime);
+      var ready = Boolean(selectedDate && selectedTime && !availabilityLoading);
       next.disabled = !ready;
       next.textContent = '';
       next.appendChild(document.createTextNode('Next '));
@@ -469,16 +628,28 @@
       arrow2.setAttribute('aria-hidden', 'true');
       arrow2.textContent = '↗';
       next.appendChild(arrow2);
-    } else {
-      next.hidden = true; // on step 3 the Pay button continues
     }
-    if (step === 3) next.hidden = true; else next.hidden = false;
 
     var when = $('#summary-when');
     when.hidden = !(selectedDate && selectedTime);
     $('#summary-when-value').textContent = selectedDate && selectedTime
-      ? selectedDate + ' · ' + selectedTime
+      ? formatDateLabel(selectedDate) + ' · ' + selectedTime
       : '';
+    if (totalServiceCount() > 0) {
+      $('#summary-quick-time').textContent = minutesToLabel(totalMinutes()) +
+        (selectedDate && selectedTime
+          ? ' · ' + formatDateLabel(selectedDate) + ' at ' + selectedTime
+          : ' total');
+    }
+  }
+
+  function formatDateLabel(date) {
+    var dateAtNoon = new Date(date + 'T12:00:00+08:00');
+    return new Intl.DateTimeFormat('en-PH', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric'
+    }).format(dateAtNoon);
   }
 
   function goTo(newStep) {
@@ -491,11 +662,7 @@
 
   function init() {
     calendarMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-    fetch(SERVICES_URL).then(function (res) { return res.json(); }).then(function (data) {
-      servicesData = data.services || [];
-      renderServices();
-      renderCart();
-    });
+    loadServices();
 
     $('#next-btn').addEventListener('click', function () {
       if (step === 1 && totalServiceCount() > 0) {
@@ -508,13 +675,25 @@
       }
     });
     $('#back-btn').addEventListener('click', function () {
-      if (step === 2) { selectedTime = null; }
       goTo(step - 1);
-      if (step === 2) { selectedTime = null; loadTimes(); renderCalendar(); }
+      if (step === 2) { loadTimes(); renderCalendar(); }
+    });
+    $('#summary-toggle').addEventListener('click', function () {
+      var summary = $('.booking-summary');
+      var expanded = summary.classList.toggle('is-expanded');
+      $('#summary-toggle').setAttribute('aria-expanded', String(expanded));
+      $('#summary-toggle').textContent = expanded ? 'Hide' : 'Details';
     });
     $('#details-form').addEventListener('submit', function (event) {
       event.preventDefault();
       payNow();
+    });
+    document.querySelectorAll('#details-form input').forEach(function (field) {
+      field.addEventListener('input', function () {
+        field.removeAttribute('aria-invalid');
+        $('#form-msg').textContent = '';
+        $('#form-msg').className = 'booking-msg';
+      });
     });
     renderCalendar();
     updateStepUI();

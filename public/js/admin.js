@@ -8,8 +8,10 @@
   var $ = function (sel) { return document.querySelector(sel); };
 
   var supabaseClient = null;
-  var currentStatus = 'pending';
+  var currentStatus = 'paid';
   var currentScope = 'day';
+  var bookingRequest = 0;
+  var revenueRequest = 0;
 
   function money(value) {
     return '₱' + Number(value || 0).toLocaleString('en-PH');
@@ -17,8 +19,9 @@
 
   function pad2(n) { return String(n).padStart(2, '0'); }
   function todayKey() {
-    var d = new Date();
-    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit'
+    }).format(new Date());
   }
 
   // ---- Setup ---------------------------------------------------------------
@@ -41,13 +44,35 @@
   function showApp(email) {
     $('#login-view').hidden = true;
     $('#app-view').hidden = false;
-    $('#admin-greeting').textContent = 'Logged in as ' + email + '. Manage today\u2019s bookings and check revenue.';
+    $('#admin-greeting').textContent = 'Logged in as ' + email + '. Manage appointments and review revenue.';
     var dateInput = $('#admin-date');
     if (!dateInput.value) dateInput.value = todayKey();
     var startInput = $('#revenue-start');
     if (!startInput.value) startInput.value = todayKey();
-    loadBookings();
-    loadRevenue();
+    showRoute(window.location.pathname, false);
+  }
+
+  function showRoute(path, pushState) {
+    var route = path === '/admin/revenue' ? 'revenue' : 'bookings';
+    var target = '/admin/' + route;
+    if (pushState && window.location.pathname !== target) {
+      window.history.pushState({}, '', target);
+    }
+    $('#view-bookings').hidden = route !== 'bookings';
+    $('#view-revenue').hidden = route !== 'revenue';
+    $('#admin-page-title').textContent = route === 'bookings' ? 'Bookings' : 'Revenue';
+    document.querySelectorAll('#tab-bookings, #mobile-tab-bookings').forEach(function (link) {
+      link.classList.toggle('is-active', route === 'bookings');
+      if (route === 'bookings') link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
+    document.querySelectorAll('#tab-revenue, #mobile-tab-revenue').forEach(function (link) {
+      link.classList.toggle('is-active', route === 'revenue');
+      if (route === 'revenue') link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
+    if (route === 'bookings') loadBookings();
+    else loadRevenue();
   }
 
   function showLogin() {
@@ -72,6 +97,7 @@
   function loadBookings() {
     var date = $('#admin-date').value;
     var msg = $('#bookings-msg');
+    var request = ++bookingRequest;
     msg.textContent = '';
     getSession().then(function (session) {
       if (!session) return showLogin();
@@ -80,6 +106,7 @@
       return fetch(url, { headers: authHeaders(session) })
         .then(function (res) { return res.json(); })
         .then(function (data) {
+          if (request !== bookingRequest) return;
           if (data.error) { msg.textContent = data.error; return; }
           $('#bookings-count').textContent = data.dayCount === null
             ? data.bookings.length + ' booking' + (data.bookings.length === 1 ? '' : 's')
@@ -87,18 +114,15 @@
           renderBookings(data.bookings || []);
         });
     }).catch(function () {
-      msg.textContent = 'Could not load bookings. Please log in again.';
+      if (request === bookingRequest) msg.textContent = 'Could not load bookings. Please log in again.';
     });
   }
 
   function serviceLines(booking) {
-    var lines = [];
-    try {
-      var services = booking.services || [];
-      services.forEach(function (line) {
-        lines.push(line.name + ' ×' + line.count);
-      });
-    } catch (e) { /* services is a json column; ignore parse issues */ }
+    var services = Array.isArray(booking.services) ? booking.services : [];
+    var lines = services.map(function (line) {
+      return line.name + ' ×' + line.count;
+    });
     return lines.join(', ') || '—';
   }
 
@@ -130,10 +154,15 @@
       top.className = 'admin-card-top';
       var strong = document.createElement('strong');
       strong.textContent = booking.name;
+      var when = document.createElement('time');
+      when.className = 'admin-card-time';
+      when.dateTime = booking.appointment_date + 'T' + booking.start_time;
+      when.textContent = booking.appointment_date + ' · ' + booking.start_time;
       var chip = document.createElement('span');
       chip.className = 'admin-status-chip' + (booking.status === 'completed' ? ' is-completed' : '');
       chip.textContent = booking.status;
       top.appendChild(strong);
+      top.appendChild(when);
       top.appendChild(chip);
 
       var rows = document.createElement('div');
@@ -143,8 +172,6 @@
         ['Email', booking.email],
         ['Mobile', booking.mobile],
         ['Services', serviceLines(booking)],
-        ['Date', booking.appointment_date],
-        ['Start time', booking.start_time],
         ['Total appointment time', minutesLabel(booking.duration_minutes)],
         ['Total price', money(booking.total_price)],
         ['Paid online', money((Number(booking.deposit_amount) || 0) + (Number(booking.platform_fee) || 0))],
@@ -209,6 +236,9 @@
 
   function loadRevenue() {
     var start = $('#revenue-start').value;
+    var msg = $('#revenue-msg');
+    var request = ++revenueRequest;
+    msg.textContent = '';
     getSession().then(function (session) {
       if (!session) return showLogin();
       var url = '/api/admin/revenue?scope=' + encodeURIComponent(currentScope) +
@@ -216,14 +246,17 @@
       return fetch(url, { headers: authHeaders(session) })
         .then(function (res) { return res.json(); })
         .then(function (data) {
-          if (data.error) return;
+          if (request !== revenueRequest) return;
+          if (data.error) { msg.textContent = data.error; return; }
           $('#stat-count').textContent = data.bookingsCount;
-          $('#stat-online').textContent = money(data.onlineCollected);
           $('#stat-value').textContent = money(data.servicesValue);
-          $('#stat-remaining').textContent = money(data.remainingAtSalon);
+          $('#stat-completed').textContent = data.completedCount;
           renderGraph(data.graph || []);
+          renderBreakdown(data.statusCounts || {});
         });
-    }).catch(function () { /* network error; numbers stay as-is */ });
+    }).catch(function () {
+      if (request === revenueRequest) msg.textContent = 'Could not load revenue. Please try again.';
+    });
   }
 
   function renderGraph(buckets) {
@@ -237,14 +270,14 @@
       return;
     }
     var max = 0;
-    buckets.forEach(function (b) { max = Math.max(max, b.value); });
+    buckets.forEach(function (b) { max = Math.max(max, Number(b.value) || 0); });
     if (max === 0) max = 1;
     buckets.forEach(function (b) {
       var col = document.createElement('div');
       col.className = 'admin-bar-col';
       var bar = document.createElement('div');
       bar.className = 'admin-bar';
-      bar.style.height = Math.max(3, Math.round((b.value / max) * 150)) + 'px';
+      bar.style.height = Math.max(3, Math.round(((Number(b.value) || 0) / max) * 150)) + 'px';
       bar.title = b.label + ': ' + money(b.value);
       var label = document.createElement('span');
       label.className = 'admin-bar-label';
@@ -252,6 +285,41 @@
       col.appendChild(bar);
       col.appendChild(label);
       bars.appendChild(col);
+    });
+  }
+
+  function renderBreakdown(counts) {
+    var container = $('#status-breakdown');
+    container.innerHTML = '';
+    var labels = ['paid', 'pending', 'completed', 'failed', 'cancelled'];
+    var total = labels.reduce(function (sum, status) {
+      return sum + (Number(counts[status]) || 0);
+    }, 0);
+    if (!total) {
+      var empty = document.createElement('p');
+      empty.className = 'admin-empty';
+      empty.textContent = 'No bookings in this period.';
+      container.appendChild(empty);
+      return;
+    }
+    labels.forEach(function (status) {
+      var count = Number(counts[status]) || 0;
+      var row = document.createElement('div');
+      row.className = 'status-breakdown-row';
+      var label = document.createElement('span');
+      label.textContent = status;
+      var track = document.createElement('span');
+      track.className = 'status-breakdown-track';
+      var fill = document.createElement('span');
+      fill.className = 'status-breakdown-fill is-' + status;
+      fill.style.width = (count / total * 100) + '%';
+      track.appendChild(fill);
+      var value = document.createElement('strong');
+      value.textContent = count + ' · ' + Math.round(count / total * 100) + '%';
+      row.appendChild(label);
+      row.appendChild(track);
+      row.appendChild(value);
+      container.appendChild(row);
     });
   }
 
@@ -301,19 +369,14 @@
     });
     $('#admin-logout').addEventListener('click', logout);
 
-    $('#tab-bookings').addEventListener('click', function () {
-      $('#tab-bookings').classList.add('active');
-      $('#tab-revenue').classList.remove('active');
-      $('#view-bookings').hidden = false;
-      $('#view-revenue').hidden = true;
-      loadBookings();
+    document.querySelectorAll('#tab-bookings, #tab-revenue, #mobile-tab-bookings, #mobile-tab-revenue').forEach(function (link) {
+      link.addEventListener('click', function (event) {
+        event.preventDefault();
+        showRoute(link.getAttribute('href'), true);
+      });
     });
-    $('#tab-revenue').addEventListener('click', function () {
-      $('#tab-revenue').classList.add('active');
-      $('#tab-bookings').classList.remove('active');
-      $('#view-revenue').hidden = false;
-      $('#view-bookings').hidden = true;
-      loadRevenue();
+    window.addEventListener('popstate', function () {
+      if (!$('#app-view').hidden) showRoute(window.location.pathname, false);
     });
 
     document.querySelectorAll('[data-status]').forEach(function (btn) {
@@ -336,6 +399,7 @@
           b.setAttribute('aria-pressed', String(active));
         });
         currentScope = btn.dataset.scope;
+        if (currentScope === 'day') $('#revenue-start').value = todayKey();
         loadRevenue();
       });
     });
