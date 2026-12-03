@@ -39,21 +39,35 @@
     }
   }
 
+  var pollingStartedAt = Date.now();
+  var pollingTimer;
+
   function load() {
-    if (!bookingId) { render('unknown'); return; }
+    if (!bookingId) {
+      render('unknown');
+      return;
+    }
+
     fetch('/api/bookings/' + encodeURIComponent(bookingId) + '/status')
       .then(function (res) { return res.json(); })
-      .then(function (data) { render(data.status || 'unknown'); })
-      .catch(function () { render('unknown'); });
+      .then(function (data) {
+        var status = data.status || 'unknown';
+        render(status);
+
+        if (status !== 'pending') return;
+
+        var elapsed = Date.now() - pollingStartedAt;
+        if (elapsed >= 70000) return;
+
+        var interval = elapsed < 10000 ? 2000 : 5000;
+        var delay = Math.min(interval, 70000 - elapsed);
+        pollingTimer = setTimeout(load, delay);
+      })
+      .catch(function () {
+        clearTimeout(pollingTimer);
+        render('unknown');
+      });
   }
 
-  // While pending, re-check a few times: webhooks can land moments
-  // after the customer returns.
-  var tries = 0;
-  function tick() {
-    load();
-    tries += 1;
-    if (tries < 10) setTimeout(tick, 6000);
-  }
-  tick();
+  load();
 })();

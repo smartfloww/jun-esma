@@ -73,7 +73,7 @@ router.post('/api/bookings', async (req, res) => {
   try {
     const { services, date, time, name, email, mobile } = req.body || {};
 
-    const cart = buildCart(services);
+    const cart = buildCart(services, time);
     if (!cart.ok) return res.status(400).json({ error: cart.reason });
 
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) {

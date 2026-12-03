@@ -14,7 +14,6 @@ module.exports = {
   currency: 'PHP',
 
   // Booking limits.
-  maxServicesPerBooking: 4,   // maximum distinct services in one booking
   maxParallelAppointments: 7, // maximum overlapping appointments in a block
   maxAppointmentsPerDay: 20,   // maximum appointments for one calendar day
 

@@ -9,7 +9,6 @@
   var AVAILABILITY_URL = '/api/availability';
   var BOOKING_URL = '/api/bookings';
 
-  var MAX_SERVICES = 4;         // also enforced by the server
   var DEPOSIT = 100;            // also from the server config
   var FEE = 10;                 // also from the server config
   var STEP_MINUTES = 30;
@@ -72,8 +71,10 @@
     return total;
   }
 
-  function countKinds() {
-    return Object.keys(cart).length;
+  function totalServiceCount() {
+    return Object.keys(cart).reduce(function (total, name) {
+      return total + cart[name].count;
+    }, 0);
   }
 
   // ---- STEP 1: service selection ---------------------------------------
@@ -142,10 +143,6 @@
   }
 
   function addOne(service) {
-    if (countKinds() >= MAX_SERVICES && !cart[service.name]) {
-      showMaxNote('Maximum 4 services per booking.');
-      return;
-    }
     if (!cart[service.name]) cart[service.name] = { service: service, count: 0 };
     cart[service.name].count += 1;
     renderCart();
@@ -157,12 +154,6 @@
     entry.count -= 1;
     if (entry.count <= 0) delete cart[service.name];
     renderCart();
-  }
-
-  function showMaxNote(text) {
-    var note = $('#max-note');
-    note.textContent = text;
-    setTimeout(function () { if (note.textContent === text) note.textContent = ''; }, 3000);
   }
 
   function renderCart() {
@@ -451,7 +442,7 @@
     var back = $('#back-btn');
     back.hidden = step === 1;
     if (step === 1) {
-      next.disabled = countKinds() === 0;
+      next.disabled = totalServiceCount() === 0;
       next.textContent = '';
       next.appendChild(document.createTextNode('Next '));
       var arrow = document.createElement('span');
@@ -496,7 +487,7 @@
     });
 
     $('#next-btn').addEventListener('click', function () {
-      if (step === 1 && countKinds() > 0) {
+      if (step === 1 && totalServiceCount() > 0) {
         goTo(2);
         // Times depend on the cart, so always fetch them fresh.
         if (selectedDate) loadTimes();

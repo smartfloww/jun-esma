@@ -26,7 +26,7 @@ The design, layout and styling of the existing pages are untouched.
 ## 2. Booking rules (all live on the server)
 
 - One booking = one appointment. Total time is the **sum** of the durations of all services in the booking (linear).
-- Maximum **4 services** per booking, added by simple clicking (tap once = 1, tap again = one more; minus buttons remove one).
+- No service-type or quantity limit per booking. All selected services are added together, and the total duration must fit within the salon's opening hours and end by **19:00**.
 - Start times every **30 minutes**, from **9:00** to **19:00**. Every appointment must **end by 19:00**.
 - Open **Tuesday to Sunday**; **Monday closed**; past dates and already-passed times cannot be picked. All times are Philippines time (UTC+8) — dates and times are stored and handled as plain strings, no timezone conversions anywhere.
 - Maximum **7 appointments overlapping** at the same time (checked over 30-minute blocks — a checking tool inside the server only) and maximum **20 appointments per day**.
@@ -71,7 +71,7 @@ Switch by changing environment variables only — nothing is hardcoded:
 
 ## 6. Changing numbers later
 
-Every changeable number lives in ONE file: `src/config.js` — deposit (100), platform fee (10), max 4 services, max 7 parallel, max 20 per day, 30-minute steps, 9:00–19:00 hours, Monday closed, 10-minute pending hold, and the final service list with its exact prices and durations. Change the value there and restart; nothing else needs touching.
+Every changeable number lives in ONE file: `src/config.js` — deposit (100), platform fee (10), max 7 parallel, max 20 per day, 30-minute steps, 9:00–19:00 hours, Monday closed, 10-minute pending hold, and the final service list with its exact prices and durations. Change the value there and restart; nothing else needs touching.
 
 ## 7. Project layout
 
